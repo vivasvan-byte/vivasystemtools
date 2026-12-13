@@ -1,0 +1,26 @@
+{
+  "brand": "VIVASVAN BYTE",
+  "productName": "VivaSystem Tools",
+  "shortName": "VivaSystemTools",
+  "version": "1.0.0",
+  "releaseChannel": "stable",
+  "urls": {
+    "websiteBaseUrl": "https://vivasystemtools.pages.dev",
+    "customDomainPlaceholder": "https://tools.vivasvanbyte.example",
+    "manifestUrl": "https://vivasystemtools.pages.dev/releases/manifest.json",
+    "launcherUrl": "https://vivasystemtools.pages.dev/get.ps1",
+    "githubRepoUrl": "https://github.com/vivasvanbyte/VivaSystemTools",
+    "githubReleasesUrl": "https://github.com/vivasvanbyte/VivaSystemTools/releases",
+    "documentationUrl": "https://vivasystemtools.pages.dev/#documentation"
+  },
+  "security": {
+    "requireHttpsForRemote": true,
+    "verifySha256": true,
+    "allowTelemetry": false,
+    "maskProductKeysInLogs": true
+  },
+  "logging": {
+    "maxLogFiles": 15,
+    "retentionDays": 30
+  }
+}

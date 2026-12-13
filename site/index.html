@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIVASVAN BYTE — VivaSystem Tools | Genuine Windows Licensing &amp; System Utility</title>
+  <meta name="description" content="Lightweight, portable, transparent Windows 10/11 x64 system management, diagnostics, repair, and genuine Microsoft licensing utility by VIVASVAN BYTE.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand-link" href="#top">
+        <img src="assets/favicon.svg" alt="VIVASVAN BYTE Logo">
+        <div>
+          <div>VivaSystem Tools</div>
+          <div class="brand-sub">VIVASVAN BYTE</div>
+        </div>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle Navigation">Menu</button>
+      <nav class="nav-links" id="navLinks">
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="#documentation">Docs</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#security">Security</a>
+        <a href="#changelog">Changelog</a>
+        <a data-viva-href="github" href="https://github.com/vivasvanbyte/VivaSystemTools" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Homepage Hero -->
+    <section class="hero" style="border-top:none;">
+      <div class="container">
+        <span class="pill">Windows 10 &amp; 11 x64 &bull; Native PowerShell &amp; Batch &bull; <span data-viva-text="version">v1.0.0</span></span>
+        <h1>Transparent Windows System Management &amp; Genuine License Utility</h1>
+        <p class="hero-lead">
+          Built independently from scratch by <strong>VIVASVAN BYTE</strong>. Inspect Windows &amp; Office license states,
+          install genuine Microsoft keys, configure authorized organizational KMS hosts, run SFC/DISM repairs,
+          diagnose networks, and verify hardware — 100% locally with zero telemetry.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" data-viva-href="zip" href="releases/VivaSystemTools-v1.0.0.zip">Download Portable ZIP (<span data-viva-text="version">v1.0.0</span>)</a>
+          <a class="btn btn-secondary" data-viva-href="launcher" href="get.ps1" download>Direct Launcher Script (get.ps1)</a>
+          <a class="btn btn-secondary" data-viva-href="github" href="https://github.com/vivasvanbyte/VivaSystemTools" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
+        </div>
+
+        <div class="command-panel">
+          <div class="command-header">
+            <span><strong>One-Command PowerShell Launcher</strong> (HTTPS + SHA-256 Verified + User Confirmation)</span>
+            <span data-viva-text="baseUrl">https://vivasystemtools.pages.dev</span>
+          </div>
+          <div class="command-row">
+            <code id="heroOneLiner" data-viva-cmd="oneliner">irm "https://vivasystemtools.pages.dev/get.ps1" | iex</code>
+            <button class="copy-btn" type="button" data-copy-target="heroOneLiner">Copy</button>
+          </div>
+          <div class="manifest-meta">
+            <span>Release Date: <strong id="manifestDate">2026-12-13</strong></span>
+            <span>Package SHA-256: <code id="manifestSha256">Verified via manifest.json</code></span>
+            <span><a data-viva-href="sums" href="releases/SHA256SUMS.txt">SHA256SUMS.txt</a> &bull; <a data-viva-href="manifest" href="releases/manifest.json">manifest.json</a></span>
+          </div>
+        </div>
+
+        <div class="trust-row">
+          <span class="trust-item"><span class="dot-green"></span> Official Microsoft Licensing APIs Only</span>
+          <span class="trust-item"><span class="dot-green"></span> Zero Telemetry &amp; No Hidden Services</span>
+          <span class="trust-item"><span class="dot-green"></span> No Defender / AV Disabling</span>
+          <span class="trust-item"><span class="dot-green"></span> SHA-256 Verified Releases</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+      <div class="container">
+        <h2 class="section-title">Core Capabilities</h2>
+        <p class="section-desc">Designed for system administrators, technicians, and Windows power users who demand clean, auditable native tooling.</p>
+
+        <div class="grid-3">
+          <article class="card">
+            <span class="tag">Detection</span>
+            <h3>OS, Edition &amp; Architecture</h3>
+            <p>Automatically detects Windows 10/11 build, DisplayVersion, UBR, x64 architecture, domain/workgroup role, and uptime.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Licensing</span>
+            <h3>Windows &amp; Office Status</h3>
+            <p>Queries CIM <code>SoftwareLicensingProduct</code> and Click-to-Run/MSI Office installations, channels, partial keys, and grace periods.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Genuine Activation</span>
+            <h3>Supported Key Installation</h3>
+            <p>Validates 25-character 5x5 keys, masks keys in logs, and installs/activates via official <code>slmgr.vbs</code> and <code>ospp.vbs</code>.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Entitlement</span>
+            <h3>Digital License Detection</h3>
+            <p>Identifies Retail/OEM:DM digital entitlements and firmware-embedded UEFI OA3x MSDM keys without altering protected components.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Enterprise</span>
+            <h3>Authorized KMS Config</h3>
+            <p>Tests TCP 1688 connectivity, configures authorized corporate KMS hosts, and includes one-step recovery (<code>/ckms</code>).</p>
+          </article>
+          <article class="card">
+            <span class="tag">Diagnostics</span>
+            <h3>Activation Troubleshooter</h3>
+            <p>Audits <code>sppsvc</code>, <code>LicenseManager</code>, <code>w32time</code>, activation endpoint reachability, SPP event logs, and error codes.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Maintenance</span>
+            <h3>SFC &amp; DISM System Repair</h3>
+            <p>Runs <code>CheckHealth</code>, <code>ScanHealth</code>, <code>RestoreHealth</code>, <code>sfc /scannow</code>, and <code>StartComponentCleanup</code> with confirmation.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Networking</span>
+            <h3>Network Diagnostics &amp; Reset</h3>
+            <p>Inspects active adapters, DNS, WinHTTP proxy, and activation endpoints; repairs DNS cache, DHCP, Winsock, and TCP/IP.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Storage &amp; Hardware</span>
+            <h3>Temp Cleanup &amp; Hardware Info</h3>
+            <p>Previews reclaimable temp space before deleting locked-safe files; reports CPU, RAM, GPU, UEFI/Secure Boot, TPM, and disks.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Installation & Distribution -->
+    <section id="install">
+      <div class="container">
+        <h2 class="section-title">Installation &amp; Launch Methods</h2>
+        <p class="section-desc">Choose the one-command verified launcher, explicit download-and-verify flow, or portable offline ZIP archive.</p>
+
+        <div class="tabs">
+          <button class="tab-btn active" type="button" data-tab-group="install" data-tab-target="tab-oneliner">1. One-Command Launcher</button>
+          <button class="tab-btn" type="button" data-tab-group="install" data-tab-target="tab-verify">2. Download &amp; Inspect First</button>
+          <button class="tab-btn" type="button" data-tab-group="install" data-tab-target="tab-portable">3. Portable ZIP / Batch</button>
+        </div>
+
+        <div class="tab-panel active card" id="tab-oneliner" data-tab-group="install">
+          <h3>PowerShell One-Command Launcher</h3>
+          <p>Open Windows PowerShell 5.1+ and run the verified launcher. It fetches <code>manifest.json</code> over HTTPS, verifies the release archive's SHA-256 hash, and asks for your confirmation before extracting or running.</p>
+          <div class="command-row" style="margin-top:0.75rem;">
+            <code id="installOneLiner" data-viva-cmd="oneliner">irm "https://vivasystemtools.pages.dev/get.ps1" | iex</code>
+            <button class="copy-btn" type="button" data-copy-target="installOneLiner">Copy</button>
+          </div>
+        </div>
+
+        <div class="tab-panel card" id="tab-verify" data-tab-group="install">
+          <h3>Inspect Script Before Running</h3>
+          <p>Prefer auditing the launcher script locally first? Save <code>get.ps1</code>, inspect its contents, then execute:</p>
+          <div class="command-row" style="margin-top:0.75rem;">
+            <code id="installVerifyCmd" data-viva-cmd="verify">$tmp = "$env:TEMP\viva-get.ps1"; Invoke-WebRequest "https://vivasystemtools.pages.dev/get.ps1" -OutFile $tmp</code>
+            <button class="copy-btn" type="button" data-copy-target="installVerifyCmd">Copy</button>
+          </div>
+        </div>
+
+        <div class="tab-panel card" id="tab-portable" data-tab-group="install">
+          <h3>Portable Archive &amp; Native Batch Launcher</h3>
+          <p>Download the portable ZIP for air-gapped or USB technician toolkits, extract anywhere, and double-click <code>VivaSystemTools.bat</code>:</p>
+          <pre>1. Download VivaSystemTools-v1.0.0.zip and verify against SHA256SUMS.txt
+2. Extract to C:\Tools\VivaSystemTools (or USB drive)
+3. Run VivaSystemTools.bat (or powershell -ExecutionPolicy Bypass -File src\VivaSystemTools.ps1)</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Documentation -->
+    <section id="documentation">
+      <div class="container">
+        <h2 class="section-title">Documentation</h2>
+        <p class="section-desc">CLI flags, menu architecture, official licensing compliance, and custom domain configuration.</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Non-Interactive CLI Flags</h3>
+            <p>Automate read-only status checks or diagnostic exports from PowerShell or Batch:</p>
+            <pre>.\src\VivaSystemTools.ps1 -Action Status
+.\src\VivaSystemTools.ps1 -Action Status -Json
+.\src\VivaSystemTools.ps1 -Action Info
+.\src\VivaSystemTools.ps1 -Action TempPreview
+.\src\VivaSystemTools.ps1 -Action CheckUpdate
+.\src\VivaSystemTools.ps1 -Action ExportDiagnostics
+.\VivaSystemTools.bat -Elevate</pre>
+          </div>
+
+          <div class="card">
+            <h3>Official Licensing &amp; KMS Policy</h3>
+            <p>VivaSystem Tools strictly wraps supported Microsoft tooling:</p>
+            <ul style="color:var(--text-muted); padding-left:1.2rem; margin:0.65rem 0 0;">
+              <li><strong>Genuine Keys:</strong> Uses <code>slmgr.vbs /ipk</code> + <code>/ato</code> and Office <code>ospp.vbs /inpkey</code> + <code>/act</code>.</li>
+              <li><strong>Organizational KMS:</strong> Configures authorized enterprise KMS servers (<code>/skms</code>) and supports full recovery (<code>/ckms</code>).</li>
+              <li><strong>Compliance:</strong> Never bypasses Microsoft activation, never emulates KMS servers, and never alters protected system licensing binaries.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3>Custom Domain &amp; Cloudflare Pages Setup</h3>
+            <p>All website and application URLs are centralized and configurable:</p>
+            <ul style="color:var(--text-muted); padding-left:1.2rem; margin:0.65rem 0 0;">
+              <li><strong>Website:</strong> Edit <code>site/assets/config.js</code> or attach a custom domain in Cloudflare Pages (auto-detected via <code>window.location.origin</code>).</li>
+              <li><strong>CLI / Updater:</strong> Edit <code>config/viva-config.json</code> or create <code>config/viva-config.local.json</code>.</li>
+              <li><strong>Release Builder:</strong> Run <code>.\scripts\Build-Release.ps1 -BaseUrl "https://your-domain.com"</code>.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3>Local Diagnostic Logs</h3>
+            <p>Every action writes sanitized entries locally without exposing product keys (masked as <code>*****-*****-*****-*****-ABCDE</code>):</p>
+            <pre>%LOCALAPPDATA%\VivasvanByte\VivaSystemTools\logs\
+  VivaSystemTools-YYYYMMDD.log
+  VivaDiagnosticReport-YYYYMMDD-HHmmss.json</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Troubleshooting -->
+    <section id="troubleshooting">
+      <div class="container">
+        <h2 class="section-title">Troubleshooting Reference</h2>
+        <p class="section-desc">Quick reference for common Windows licensing errors and script execution questions.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Code / Issue</th>
+                <th>Meaning</th>
+                <th>Recommended Resolution</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>0xC004F074</code></td>
+                <td>No KMS server could be contacted.</td>
+                <td>Connect to corporate VPN / verify TCP 1688 to your organization KMS host, or install a genuine Retail/MAK key if not using volume licensing.</td>
+              </tr>
+              <tr>
+                <td><code>0xC004C003</code></td>
+                <td>Key blocked or invalid for current edition.</td>
+                <td>Confirm installed edition (Home vs Pro) matches your genuine key and use official Microsoft support if migrating hardware.</td>
+              </tr>
+              <tr>
+                <td><code>0x803F7001</code></td>
+                <td>No valid digital license or entitlement found.</td>
+                <td>Sign in with the Microsoft account linked to your digital license or enter a valid 25-character genuine key.</td>
+              </tr>
+              <tr>
+                <td><code>0x8007232B</code></td>
+                <td>DNS SRV record for KMS not found.</td>
+                <td>Specify your authorized KMS server hostname in Menu <code>[3]</code>, or clear stale KMS settings (<code>/ckms</code>) for Retail devices.</td>
+              </tr>
+              <tr>
+                <td>Execution Policy</td>
+                <td>PowerShell restricts unsigned local scripts.</td>
+                <td>Launch via <code>VivaSystemTools.bat</code>, which uses <code>-ExecutionPolicy Bypass</code> for that process only without altering system policy.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security & Privacy -->
+    <section id="security">
+      <div class="container">
+        <h2 class="section-title">Security &amp; Privacy Architecture</h2>
+        <p class="section-desc">Engineered with strict least-privilege defaults and verifiable distribution integrity.</p>
+
+        <div class="alert alert-success">
+          <strong>Zero Telemetry Guarantee:</strong> VivaSystem Tools collects zero analytics, opens no background services,
+          runs no hidden tasks, and stores all diagnostic logs exclusively on your local machine.
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>SHA-256 &amp; HTTPS Only</h3>
+            <p>Remote manifest checks and package downloads strictly enforce HTTPS (TLS 1.2+) and abort immediately on any SHA-256 hash mismatch.</p>
+          </div>
+          <div class="card">
+            <h3>Explicit Confirmation</h3>
+            <p>No modifying or destructive operation (key install, KMS change, DISM/SFC, network reset, temp cleanup, UAC elevation) executes without prompt confirmation.</p>
+          </div>
+          <div class="card">
+            <h3>Defender-Respectful</h3>
+            <p>Never disables Windows Defender, SmartScreen, Firewall, or security policies. No obfuscated payloads or unauthorized binaries.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Changelog -->
+    <section id="changelog">
+      <div class="container">
+        <h2 class="section-title">Changelog</h2>
+        <div class="card">
+          <h3>v1.0.0 — Initial Production Release (2026-12-13)</h3>
+          <ul style="color:var(--text-muted); padding-left:1.2rem; margin:0.65rem 0 0;">
+            <li>Independent PowerShell 5.1 &amp; Batch architecture for Windows 10/11 x64 under VIVASVAN BYTE.</li>
+            <li>Automatic OS, Office (C2R &amp; MSI), Windows license, Digital License, and OA3x firmware key detection.</li>
+            <li>Genuine key installation/activation, authorized organizational KMS configuration &amp; recovery, and activation troubleshooter.</li>
+            <li>DISM/SFC system repair, network diagnostics &amp; stack reset, safe temp cleanup preview/execution, hardware inventory, and JSON diagnostic exports.</li>
+            <li>HTTPS + SHA-256 verified updater, one-command launcher (<code>get.ps1</code>), and Cloudflare Pages documentation portal.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div>
+        <strong>VIVASVAN BYTE</strong> &mdash; VivaSystem Tools (<span data-viva-text="version">v1.0.0</span>) &bull; MIT License
+      </div>
+      <div>
+        <a data-viva-href="github" href="https://github.com/vivasvanbyte/VivaSystemTools" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        &bull;
+        <a data-viva-href="manifest" href="releases/manifest.json">Release Manifest</a>
+        &bull;
+        <a data-viva-href="sums" href="releases/SHA256SUMS.txt">SHA-256 Checksums</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

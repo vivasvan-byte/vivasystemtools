@@ -1,0 +1,14 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+
+/releases/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
+/get.ps1
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=300
