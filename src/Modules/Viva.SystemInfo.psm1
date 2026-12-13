@@ -1,46 +1,82 @@
 #requires -Version 5.1
 Set-StrictMode -Version Latest
 
+$script:VivaOsInfoCache = $null
+
 function Get-VivaOsInfo {
     <#
     .SYNOPSIS
         Detects Windows version, edition, build, UBR, architecture, and support status.
+        Uses fast registry/.NET detection by default and caches results during the session.
     #>
     [CmdletBinding()]
-    param()
+    param(
+        [switch]$IncludeExtendedCim,
+        [switch]$Refresh
+    )
+
+    if (-not $Refresh -and $null -ne $script:VivaOsInfoCache) {
+        if (-not $IncludeExtendedCim -or $script:VivaOsInfoCache.ExtendedCimLoaded) {
+            return $script:VivaOsInfoCache
+        }
+    }
 
     $os = $null
     $cs = $null
-    try {
-        $os = Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop
-        $cs = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue
-    } catch {
-        $os = $null
+    $extendedLoaded = $false
+    if ($IncludeExtendedCim) {
+        try {
+            $os = Get-CimInstance -ClassName Win32_OperatingSystem -OperationTimeoutSec 4 -ErrorAction Stop
+            $cs = Get-CimInstance -ClassName Win32_ComputerSystem -OperationTimeoutSec 4 -ErrorAction SilentlyContinue
+            $extendedLoaded = $true
+        } catch {
+            $os = $null
+        }
     }
 
-    $regPath = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
-    $reg = Get-ItemProperty -Path $regPath -ErrorAction SilentlyContinue
+    $regKey = $null
+    $regProductName = $null
+    $regDisplayVersion = $null
+    $regReleaseId = $null
+    $regEditionId = $null
+    $regBuildNumber = $null
+    $regUbr = $null
+    try {
+        $regKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Microsoft\Windows NT\CurrentVersion')
+        if ($null -ne $regKey) {
+            $regProductName = $regKey.GetValue('ProductName')
+            $regDisplayVersion = $regKey.GetValue('DisplayVersion')
+            $regReleaseId = $regKey.GetValue('ReleaseId')
+            $regEditionId = $regKey.GetValue('EditionID')
+            $regBuildNumber = $regKey.GetValue('CurrentBuildNumber')
+            $regUbr = $regKey.GetValue('UBR')
+        }
+    } catch {
+        # Fallback below
+    } finally {
+        if ($null -ne $regKey) { $regKey.Dispose() }
+    }
 
     $buildNumber = 0
     if ($null -ne $os -and -not [string]::IsNullOrWhiteSpace($os.BuildNumber)) {
         [int]::TryParse([string]$os.BuildNumber, [ref]$buildNumber) | Out-Null
-    } elseif ($null -ne $reg -and -not [string]::IsNullOrWhiteSpace($reg.CurrentBuildNumber)) {
-        [int]::TryParse([string]$reg.CurrentBuildNumber, [ref]$buildNumber) | Out-Null
+    } elseif (-not [string]::IsNullOrWhiteSpace($regBuildNumber)) {
+        [int]::TryParse([string]$regBuildNumber, [ref]$buildNumber) | Out-Null
     } else {
         $buildNumber = [System.Environment]::OSVersion.Version.Build
     }
 
-    $ubr = if ($null -ne $reg -and $null -ne $reg.PSObject.Properties['UBR']) { [string]$reg.UBR } else { '0' }
-    $displayVersion = if ($null -ne $reg -and -not [string]::IsNullOrWhiteSpace($reg.DisplayVersion)) {
-        [string]$reg.DisplayVersion
-    } elseif ($null -ne $reg -and -not [string]::IsNullOrWhiteSpace($reg.ReleaseId)) {
-        [string]$reg.ReleaseId
+    $ubr = if ($null -ne $regUbr) { [string]$regUbr } else { '0' }
+    $displayVersion = if (-not [string]::IsNullOrWhiteSpace($regDisplayVersion)) {
+        [string]$regDisplayVersion
+    } elseif (-not [string]::IsNullOrWhiteSpace($regReleaseId)) {
+        [string]$regReleaseId
     } else {
         'N/A'
     }
 
-    $editionId = if ($null -ne $reg -and -not [string]::IsNullOrWhiteSpace($reg.EditionID)) {
-        [string]$reg.EditionID
+    $editionId = if (-not [string]::IsNullOrWhiteSpace($regEditionId)) {
+        [string]$regEditionId
     } else {
         'Unknown'
     }
@@ -73,8 +109,8 @@ function Get-VivaOsInfo {
 
     $caption = if ($null -ne $os -and -not [string]::IsNullOrWhiteSpace($os.Caption)) {
         ($os.Caption -replace '^Microsoft\s+', '').Trim()
-    } elseif ($null -ne $reg -and -not [string]::IsNullOrWhiteSpace($reg.ProductName)) {
-        $baseName = ([string]$reg.ProductName -replace '^Microsoft\s+', '').Trim()
+    } elseif (-not [string]::IsNullOrWhiteSpace($regProductName)) {
+        $baseName = ([string]$regProductName -replace '^Microsoft\s+', '').Trim()
         if ($buildNumber -ge 22000) { $baseName -replace 'Windows 10', 'Windows 11' } else { $baseName }
     } else {
         "$family $editionId"
@@ -94,7 +130,7 @@ function Get-VivaOsInfo {
         'Unknown'
     }
 
-    return [PSCustomObject]@{
+    $result = [PSCustomObject]@{
         Caption            = $caption
         Family             = $family
         EditionID          = $editionId
@@ -110,7 +146,11 @@ function Get-VivaOsInfo {
         InstallDate        = if ($null -ne $os) { $os.InstallDate } else { $null }
         LastBootUpTime     = $lastBoot
         Uptime             = $uptimeText
+        ExtendedCimLoaded  = $extendedLoaded
     }
+
+    $script:VivaOsInfoCache = $result
+    return $result
 }
 
 function Get-VivaHardwareInfo {
@@ -130,14 +170,18 @@ function Get-VivaHardwareInfo {
     $disks = @()
     $batteries = @()
 
-    try { $cpuList = @(Get-CimInstance -ClassName Win32_Processor -ErrorAction Stop) } catch { $cpuList = @() }
-    try { $cs = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop } catch { $cs = $null }
-    try { $memModules = @(Get-CimInstance -ClassName Win32_PhysicalMemory -ErrorAction Stop) } catch { $memModules = @() }
-    try { $gpus = @(Get-CimInstance -ClassName Win32_VideoController -ErrorAction Stop) } catch { $gpus = @() }
-    try { $board = Get-CimInstance -ClassName Win32_BaseBoard -ErrorAction Stop } catch { $board = $null }
-    try { $bios = Get-CimInstance -ClassName Win32_BIOS -ErrorAction Stop } catch { $bios = $null }
-    try { $disks = @(Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction Stop) } catch { $disks = @() }
-    try { $batteries = @(Get-CimInstance -ClassName Win32_Battery -ErrorAction Stop) } catch { $batteries = @() }
+    try {
+        $cpuList = @(Get-CimInstance -ClassName Win32_Processor -OperationTimeoutSec 4 -ErrorAction Stop)
+        $cs = Get-CimInstance -ClassName Win32_ComputerSystem -OperationTimeoutSec 4 -ErrorAction SilentlyContinue
+        $memModules = @(Get-CimInstance -ClassName Win32_PhysicalMemory -OperationTimeoutSec 4 -ErrorAction SilentlyContinue)
+        $gpus = @(Get-CimInstance -ClassName Win32_VideoController -OperationTimeoutSec 4 -ErrorAction SilentlyContinue)
+        $board = Get-CimInstance -ClassName Win32_BaseBoard -OperationTimeoutSec 4 -ErrorAction SilentlyContinue
+        $bios = Get-CimInstance -ClassName Win32_BIOS -OperationTimeoutSec 4 -ErrorAction SilentlyContinue
+        $disks = @(Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType=3' -OperationTimeoutSec 4 -ErrorAction SilentlyContinue)
+        $batteries = @(Get-CimInstance -ClassName Win32_Battery -OperationTimeoutSec 4 -ErrorAction SilentlyContinue)
+    } catch {
+        $cpuList = @()
+    }
 
     $secureBootStatus = 'Not Supported / Legacy BIOS'
     $firmwareType = 'BIOS / Unknown'

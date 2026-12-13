@@ -25,17 +25,14 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $moduleDir = Join-Path -Path $PSScriptRoot -ChildPath 'Modules'
-Import-Module (Join-Path -Path $moduleDir -ChildPath 'Viva.Common.psm1') -Force
-Import-Module (Join-Path -Path $moduleDir -ChildPath 'Viva.SystemInfo.psm1') -Force
-Import-Module (Join-Path -Path $moduleDir -ChildPath 'Viva.Licensing.psm1') -Force
-Import-Module (Join-Path -Path $moduleDir -ChildPath 'Viva.Updater.psm1') -Force
-Import-Module (Join-Path -Path $moduleDir -ChildPath 'Viva.UI.psm1') -Force
+Import-Module (Join-Path -Path $moduleDir -ChildPath 'Viva.Common.psm1')
 
 Initialize-VivaLogging | Out-Null
 $config = Get-VivaConfig
-Write-VivaLog -Message "Started $($config.brand) $($config.productName) v$($config.version) [Action=$Action, Admin=$(Test-VivaIsAdmin)]" -Level 'INFO' -Category 'Startup'
+$isAdmin = Test-VivaIsAdmin
+Write-VivaLog -Message "Started $($config.brand) $($config.productName) v$($config.version) [Action=$Action, Admin=$isAdmin]" -Level 'INFO' -Category 'Startup'
 
-if ($Elevate -and -not (Test-VivaIsAdmin)) {
+if ($Elevate -and -not $isAdmin) {
     $elevResult = Request-VivaElevation -ScriptPath $PSCommandPath -ArgumentList @('-Action', $Action)
     if ($elevResult.Relaunched) {
         exit 0
@@ -44,11 +41,13 @@ if ($Elevate -and -not (Test-VivaIsAdmin)) {
 
 switch ($Action) {
     'Status' {
+        Import-VivaModule -ModuleName 'Viva.SystemInfo'
+        Import-VivaModule -ModuleName 'Viva.Licensing'
         $result = [PSCustomObject]@{
             Brand          = $config.brand
             Product        = $config.productName
             Version        = $config.version
-            IsAdmin        = (Test-VivaIsAdmin)
+            IsAdmin        = $isAdmin
             OsInfo         = (Get-VivaOsInfo)
             WindowsLicense = (Get-VivaWindowsLicenseStatus)
             DigitalLicense = (Get-VivaDigitalLicenseStatus)
@@ -65,22 +64,27 @@ switch ($Action) {
         }
     }
     'Info' {
+        Import-VivaModule -ModuleName 'Viva.SystemInfo'
         $hw = Get-VivaHardwareInfo
         if ($Json) { $hw | ConvertTo-Json -Depth 5 } else { $hw | Format-List }
     }
     'CheckUpdate' {
+        Import-VivaModule -ModuleName 'Viva.Updater'
         $upd = Test-VivaUpdate
         if ($Json) { $upd | ConvertTo-Json -Depth 4 } else { $upd | Format-List }
     }
     'TempPreview' {
+        Import-VivaModule -ModuleName 'Viva.SystemInfo'
         $prev = Get-VivaTempCleanupPreview
         if ($Json) { $prev | ConvertTo-Json -Depth 4 } else { $prev | Format-List }
     }
     'ExportDiagnostics' {
+        Import-VivaModule -ModuleName 'Viva.SystemInfo'
+        Import-VivaModule -ModuleName 'Viva.Licensing'
         $bundle = [PSCustomObject]@{
             GeneratedAt    = (Get-Date).ToString('o')
             AppVersion     = $config.version
-            OsInfo         = (Get-VivaOsInfo)
+            OsInfo         = (Get-VivaOsInfo -IncludeExtendedCim)
             WindowsLicense = (Get-VivaWindowsLicenseStatus)
             DigitalLicense = (Get-VivaDigitalLicenseStatus)
             OfficeLicense  = (Get-VivaOfficeLicenseStatus)
@@ -95,6 +99,9 @@ switch ($Action) {
         }
     }
     default {
+        Import-VivaModule -ModuleName 'Viva.SystemInfo'
+        Import-VivaModule -ModuleName 'Viva.Licensing'
+        Import-VivaModule -ModuleName 'Viva.UI'
         Start-VivaInteractiveConsole -EntryScriptPath $PSCommandPath
     }
 }

@@ -102,12 +102,12 @@ function Initialize-VivaLogging {
     $dir = $null
     foreach ($candidate in $candidates) {
         try {
-            if (-not (Test-Path -LiteralPath $candidate)) {
-                New-Item -Path $candidate -ItemType Directory -Force -ErrorAction Stop | Out-Null
+            if (-not [System.IO.Directory]::Exists($candidate)) {
+                [System.IO.Directory]::CreateDirectory($candidate) | Out-Null
             }
-            $probeFile = Join-Path -Path $candidate -ChildPath '.write_probe'
-            Set-Content -LiteralPath $probeFile -Value 'ok' -ErrorAction Stop
-            Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue
+            $probeFile = [System.IO.Path]::Combine($candidate, '.write_probe')
+            [System.IO.File]::WriteAllText($probeFile, 'ok')
+            [System.IO.File]::Delete($probeFile)
             $dir = $candidate
             break
         } catch {
@@ -120,16 +120,18 @@ function Initialize-VivaLogging {
     }
 
     $dateStamp = Get-Date -Format 'yyyyMMdd'
-    $script:VivaLogFilePath = Join-Path -Path $dir -ChildPath "VivaSystemTools-$dateStamp.log"
+    $script:VivaLogFilePath = [System.IO.Path]::Combine($dir, "VivaSystemTools-$dateStamp.log")
 
     try {
         $config = Get-VivaConfig
         $maxFiles = [int]$config.logging.maxLogFiles
         if ($maxFiles -gt 0) {
-            $existingLogs = Get-ChildItem -Path $dir -Filter 'VivaSystemTools-*.log' -File -ErrorAction SilentlyContinue |
-                Sort-Object -Property LastWriteTime -Descending
-            if ($null -ne $existingLogs -and $existingLogs.Count -gt $maxFiles) {
-                $existingLogs | Select-Object -Skip $maxFiles | Remove-Item -Force -ErrorAction SilentlyContinue
+            $existingLogs = @([System.IO.Directory]::GetFiles($dir, 'VivaSystemTools-*.log'))
+            if ($existingLogs.Count -gt $maxFiles) {
+                $existingLogs | ForEach-Object { [System.IO.FileInfo]::new($_) } |
+                    Sort-Object -Property LastWriteTime -Descending |
+                    Select-Object -Skip $maxFiles |
+                    ForEach-Object { [System.IO.File]::Delete($_.FullName) }
             }
         }
     } catch {
@@ -531,6 +533,24 @@ function Export-VivaDiagnosticReport {
     return $jsonPath
 }
 
+function Import-VivaModule {
+    <#
+    .SYNOPSIS
+        Lazy-loads a VivaSystem Tools submodule only if not already loaded in the current session.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateSet('Viva.SystemInfo', 'Viva.Licensing', 'Viva.Updater', 'Viva.UI')]
+        [string]$ModuleName
+    )
+
+    if (-not (Get-Module -Name $ModuleName)) {
+        $modulePath = Join-Path -Path $PSScriptRoot -ChildPath "$ModuleName.psm1"
+        Import-Module -Name $modulePath -Scope Global -ErrorAction Stop
+    }
+}
+
 Export-ModuleMember -Function @(
     'Get-VivaProjectRoot',
     'Get-VivaConfig',
@@ -547,5 +567,6 @@ Export-ModuleMember -Function @(
     'Test-VivaHttpsUrl',
     'Test-VivaAllowedReleaseUrl',
     'Format-VivaByteSize',
-    'Export-VivaDiagnosticReport'
+    'Export-VivaDiagnosticReport',
+    'Import-VivaModule'
 )

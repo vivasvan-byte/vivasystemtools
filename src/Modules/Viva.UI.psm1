@@ -88,14 +88,16 @@ function Get-VivaSystemSnapshot {
         Collects current OS, Windows license, Office license, and privilege state for header display.
     #>
     [CmdletBinding()]
-    param()
+    param(
+        [switch]$Refresh
+    )
 
     return [PSCustomObject]@{
-        Config         = Get-VivaConfig
+        Config         = Get-VivaConfig -Refresh:$Refresh
         IsAdmin        = Test-VivaIsAdmin
-        OsInfo         = Get-VivaOsInfo
-        WindowsLicense = Get-VivaWindowsLicenseStatus
-        OfficeLicense  = Get-VivaOfficeLicenseStatus
+        OsInfo         = Get-VivaOsInfo -Refresh:$Refresh
+        WindowsLicense = Get-VivaWindowsLicenseStatus -Refresh:$Refresh
+        OfficeLicense  = Get-VivaOfficeLicenseStatus -Refresh:$Refresh
         CapturedAt     = Get-Date
     }
 }
@@ -152,8 +154,10 @@ function Show-VivaLicenseOverviewMenu {
 function Show-VivaKeyActivationMenu {
     param([object]$Snapshot, [string]$EntryScriptPath)
 
+    $forceRefresh = $false
     while ($true) {
-        $Snapshot = Get-VivaSystemSnapshot
+        $Snapshot = Get-VivaSystemSnapshot -Refresh:$forceRefresh
+        $forceRefresh = $false
         Show-VivaBanner -Snapshot $Snapshot -Subtitle 'Genuine Product Key & Online Activation'
 
         Write-Host '  [1] Install Genuine Windows Product Key & Activate' -ForegroundColor White
@@ -207,7 +211,7 @@ function Show-VivaKeyActivationMenu {
                 if ($res.Output.Count -gt 0) { $res.Output | ForEach-Object { Write-Host "    $_" -ForegroundColor Gray } }
                 Wait-VivaContinue
             }
-            'R' { continue }
+            'R' { $forceRefresh = $true; continue }
             'B' { return 'BACK' }
             '0' { return 'EXIT' }
             'Q' { return 'EXIT' }
@@ -219,8 +223,10 @@ function Show-VivaKeyActivationMenu {
 function Show-VivaKmsMenu {
     param([object]$Snapshot, [string]$EntryScriptPath)
 
+    $forceRefresh = $false
     while ($true) {
-        $Snapshot = Get-VivaSystemSnapshot
+        $Snapshot = Get-VivaSystemSnapshot -Refresh:$forceRefresh
+        $forceRefresh = $false
         Show-VivaBanner -Snapshot $Snapshot -Subtitle 'Official Organizational KMS Configuration'
 
         Write-Host '  NOTE: For authorized organizational / enterprise KMS servers only.' -ForegroundColor Yellow
@@ -285,7 +291,7 @@ function Show-VivaKmsMenu {
                 Clear-VivaKmsServer -Target 'Office' | Out-Null
                 Wait-VivaContinue
             }
-            'R' { continue }
+            'R' { $forceRefresh = $true; continue }
             'B' { return 'BACK' }
             '0' { return 'EXIT' }
             'Q' { return 'EXIT' }
@@ -297,8 +303,10 @@ function Show-VivaKmsMenu {
 function Show-VivaTroubleshootMenu {
     param([object]$Snapshot, [string]$EntryScriptPath)
 
+    $forceRefresh = $false
     while ($true) {
-        $Snapshot = Get-VivaSystemSnapshot
+        $Snapshot = Get-VivaSystemSnapshot -Refresh:$forceRefresh
+        $forceRefresh = $false
         Show-VivaBanner -Snapshot $Snapshot -Subtitle 'Activation Troubleshooter'
 
         Write-Host '  [1] Run Full Activation Diagnostic Scan' -ForegroundColor White
@@ -368,7 +376,7 @@ function Show-VivaTroubleshootMenu {
                 }
                 Wait-VivaContinue
             }
-            'R' { continue }
+            'R' { $forceRefresh = $true; continue }
             'B' { return 'BACK' }
             '0' { return 'EXIT' }
             'Q' { return 'EXIT' }
@@ -380,8 +388,10 @@ function Show-VivaTroubleshootMenu {
 function Show-VivaSystemRepairMenu {
     param([object]$Snapshot, [string]$EntryScriptPath)
 
+    $forceRefresh = $false
     while ($true) {
-        $Snapshot = Get-VivaSystemSnapshot
+        $Snapshot = Get-VivaSystemSnapshot -Refresh:$forceRefresh
+        $forceRefresh = $false
         Show-VivaBanner -Snapshot $Snapshot -Subtitle 'Windows System Repair (SFC & DISM)'
 
         Write-Host '  [1] DISM CheckHealth (Fast, read-only corruption flag check)' -ForegroundColor White
@@ -413,6 +423,7 @@ function Show-VivaSystemRepairMenu {
             }
             Wait-VivaContinue
         } elseif ($choice -eq 'R') {
+            $forceRefresh = $true
             continue
         } elseif ($choice -eq 'B') {
             return 'BACK'
@@ -428,8 +439,10 @@ function Show-VivaSystemRepairMenu {
 function Show-VivaNetworkMenu {
     param([object]$Snapshot, [string]$EntryScriptPath)
 
+    $forceRefresh = $false
     while ($true) {
-        $Snapshot = Get-VivaSystemSnapshot
+        $Snapshot = Get-VivaSystemSnapshot -Refresh:$forceRefresh
+        $forceRefresh = $false
         Show-VivaBanner -Snapshot $Snapshot -Subtitle 'Network Diagnostics & Repair'
 
         Write-Host '  [1] Run Network & Activation Endpoint Diagnostics' -ForegroundColor White
@@ -468,7 +481,7 @@ function Show-VivaNetworkMenu {
                 if (-not (Test-VivaIsAdmin)) { $e = Request-VivaElevation -ScriptPath $EntryScriptPath; if ($e.Relaunched) { return 'EXIT' }; Wait-VivaContinue; continue }
                 Invoke-VivaNetworkRepair -Action 'FullReset' | Out-Null; Wait-VivaContinue
             }
-            'R' { continue }
+            'R' { $forceRefresh = $true; continue }
             'B' { return 'BACK' }
             '0' { return 'EXIT' }
             'Q' { return 'EXIT' }
@@ -480,8 +493,10 @@ function Show-VivaNetworkMenu {
 function Show-VivaCleanupMenu {
     param([object]$Snapshot, [string]$EntryScriptPath)
 
+    $forceRefresh = $false
     while ($true) {
-        $Snapshot = Get-VivaSystemSnapshot
+        $Snapshot = Get-VivaSystemSnapshot -Refresh:$forceRefresh
+        $forceRefresh = $false
         Show-VivaBanner -Snapshot $Snapshot -Subtitle 'Temporary File Cleanup'
 
         Write-Host '  [1] Preview Reclaimable Space (Safe Read-Only Scan)' -ForegroundColor White
@@ -511,7 +526,7 @@ function Show-VivaCleanupMenu {
                 if (-not (Test-VivaIsAdmin)) { $e = Request-VivaElevation -ScriptPath $EntryScriptPath; if ($e.Relaunched) { return 'EXIT' }; Wait-VivaContinue; continue }
                 Invoke-VivaTempCleanup -IncludeSystemTemp -IncludeWindowsUpdateCache | Out-Null; Wait-VivaContinue
             }
-            'R' { continue }
+            'R' { $forceRefresh = $true; continue }
             'B' { return 'BACK' }
             '0' { return 'EXIT' }
             'Q' { return 'EXIT' }
@@ -525,7 +540,7 @@ function Show-VivaHardwareScreen {
 
     Show-VivaBanner -Snapshot $Snapshot -Subtitle 'Hardware & System Information'
     $hw = Get-VivaHardwareInfo
-    $os = $Snapshot.OsInfo
+    $os = Get-VivaOsInfo -IncludeExtendedCim
 
     Write-Host ("  System       : {0} {1} ({2})" -f $hw.Manufacturer, $hw.Model, $os.DomainOrWorkgroup) -ForegroundColor White
     Write-Host ("  Motherboard  : {0}" -f $hw.Motherboard) -ForegroundColor Gray
@@ -554,8 +569,10 @@ function Show-VivaHardwareScreen {
 function Show-VivaUpdatesAndLogsMenu {
     param([object]$Snapshot, [string]$EntryScriptPath)
 
+    $forceRefresh = $false
     while ($true) {
-        $Snapshot = Get-VivaSystemSnapshot
+        $Snapshot = Get-VivaSystemSnapshot -Refresh:$forceRefresh
+        $forceRefresh = $false
         Show-VivaBanner -Snapshot $Snapshot -Subtitle 'Updates, Logs & Privilege Elevation'
 
         $logDir = Get-VivaLogDirectory
@@ -571,6 +588,7 @@ function Show-VivaUpdatesAndLogsMenu {
         $choice = Read-VivaMenuChoice -Prompt '  Select option'
         switch ($choice) {
             '1' {
+                Import-VivaModule -ModuleName 'Viva.Updater'
                 $upd = Test-VivaUpdate
                 $type = if (-not $upd.Success) { 'Warning' } elseif ($upd.UpdateAvailable) { 'Info' } else { 'Success' }
                 Write-VivaStatus -Message $upd.Message -Type $type
@@ -609,7 +627,7 @@ function Show-VivaUpdatesAndLogsMenu {
                 if ($elev.Elevated) { Write-VivaStatus -Message 'Session is already running as Administrator.' -Type Success -NoLog }
                 Wait-VivaContinue
             }
-            'R' { continue }
+            'R' { $forceRefresh = $true; continue }
             'B' { return 'BACK' }
             '0' { return 'EXIT' }
             'Q' { return 'EXIT' }
@@ -629,8 +647,10 @@ function Start-VivaInteractiveConsole {
         [string]$EntryScriptPath
     )
 
+    $forceRefresh = $false
     while ($true) {
-        $snapshot = Get-VivaSystemSnapshot
+        $snapshot = Get-VivaSystemSnapshot -Refresh:$forceRefresh
+        $forceRefresh = $false
         Show-VivaBanner -Snapshot $snapshot -Subtitle 'Main Menu'
 
         Write-Host '  [1] License & Digital Entitlement Overview (Windows & Office)' -ForegroundColor White
@@ -659,7 +679,7 @@ function Start-VivaInteractiveConsole {
             '7' { $navResult = Show-VivaCleanupMenu -Snapshot $snapshot -EntryScriptPath $EntryScriptPath }
             '8' { Show-VivaHardwareScreen -Snapshot $snapshot }
             '9' { $navResult = Show-VivaUpdatesAndLogsMenu -Snapshot $snapshot -EntryScriptPath $EntryScriptPath }
-            'R' { continue }
+            'R' { $forceRefresh = $true; continue }
             '0' { $navResult = 'EXIT' }
             'Q' { $navResult = 'EXIT' }
             default {

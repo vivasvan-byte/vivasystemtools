@@ -4,6 +4,69 @@ Set-StrictMode -Version Latest
 $script:WindowsAppId = '55c92734-d682-4d71-983e-d6ec3f16059f'
 $script:OfficeAppId  = '0ff1ce15-a989-479d-af46-f275c6370663'
 
+$script:VivaSppSnapshotCache      = $null
+$script:VivaWindowsLicenseCache   = $null
+$script:VivaOfficeInfoCache       = $null
+$script:VivaOfficeLicenseCache    = $null
+$script:VivaDigitalLicenseCache   = $null
+
+function Clear-VivaLicensingCache {
+    <#
+    .SYNOPSIS
+        Clears cached Windows and Office licensing snapshots for the current session.
+    #>
+    [CmdletBinding()]
+    param()
+
+    $script:VivaSppSnapshotCache    = $null
+    $script:VivaWindowsLicenseCache = $null
+    $script:VivaOfficeInfoCache     = $null
+    $script:VivaOfficeLicenseCache  = $null
+    $script:VivaDigitalLicenseCache = $null
+}
+
+function Get-VivaSppSnapshot {
+    <#
+    .SYNOPSIS
+        Queries SoftwareLicensingProduct (keyed entries) and SoftwareLicensingService once per session with timeout.
+    #>
+    [CmdletBinding()]
+    param(
+        [switch]$Refresh
+    )
+
+    if (-not $Refresh -and $null -ne $script:VivaSppSnapshotCache) {
+        return $script:VivaSppSnapshotCache
+    }
+
+    $products = @()
+    $service = $null
+    $cimUnavailable = $false
+    $props = @('ApplicationID', 'Name', 'Description', 'LicenseStatus', 'PartialProductKey', 'ProductKeyChannel', 'GracePeriodRemaining', 'KeyManagementServiceMachine', 'KeyManagementServicePort', 'LicenseFamily')
+
+    try {
+        $products = @(Get-CimInstance -ClassName SoftwareLicensingProduct -Filter 'PartialProductKey IS NOT NULL' -Property $props -OperationTimeoutSec 4 -ErrorAction Stop)
+        $service = Get-CimInstance -ClassName SoftwareLicensingService -Property @('KeyManagementServiceMachine', 'KeyManagementServicePort', 'OA3xOriginalProductKey') -OperationTimeoutSec 4 -ErrorAction SilentlyContinue
+        if (@($products | Where-Object { $_.ApplicationID -eq $script:WindowsAppId }).Count -eq 0) {
+            $fallbackWin = Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='$($script:WindowsAppId)'" -Property $props -OperationTimeoutSec 4 -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($null -ne $fallbackWin) {
+                $products += $fallbackWin
+            }
+        }
+    } catch {
+        $cimUnavailable = $true
+        $products = @()
+        $service = $null
+    }
+
+    $script:VivaSppSnapshotCache = [PSCustomObject]@{
+        Products       = $products
+        Service        = $service
+        CimUnavailable = $cimUnavailable
+    }
+    return $script:VivaSppSnapshotCache
+}
+
 function ConvertFrom-VivaLicenseStatusCode {
     <#
     .SYNOPSIS
@@ -29,27 +92,21 @@ function ConvertFrom-VivaLicenseStatusCode {
 function Get-VivaWindowsLicenseStatus {
     <#
     .SYNOPSIS
-        Queries local Windows licensing status via CIM SoftwareLicensingProduct and SoftwareLicensingService.
+        Queries local Windows licensing status via cached SoftwareLicensingProduct snapshot.
     #>
     [CmdletBinding()]
-    param()
+    param(
+        [switch]$Refresh
+    )
 
-    $products = @()
-    $service = $null
-    $cimUnavailable = $false
-
-    try {
-        $products = @(Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='$($script:WindowsAppId)'" -ErrorAction Stop |
-            Where-Object { -not [string]::IsNullOrWhiteSpace($_.PartialProductKey) })
-        $service = Get-CimInstance -ClassName SoftwareLicensingService -ErrorAction SilentlyContinue
-        if ($products.Count -eq 0) {
-            $products = @(Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='$($script:WindowsAppId)'" -ErrorAction SilentlyContinue |
-                Select-Object -First 1)
-        }
-    } catch {
-        $cimUnavailable = $true
-        $products = @()
+    if (-not $Refresh -and $null -ne $script:VivaWindowsLicenseCache) {
+        return $script:VivaWindowsLicenseCache
     }
+
+    $snapshot = Get-VivaSppSnapshot -Refresh:$Refresh
+    $products = @($snapshot.Products | Where-Object { $_.ApplicationID -eq $script:WindowsAppId })
+    $service = $snapshot.Service
+    $cimUnavailable = $snapshot.CimUnavailable
 
     $items = @()
     foreach ($p in $products) {
@@ -83,13 +140,15 @@ function Get-VivaWindowsLicenseStatus {
         $primary = $items | Select-Object -First 1
     }
 
-    return [PSCustomObject]@{
+    $result = [PSCustomObject]@{
         Primary        = $primary
         Products       = $items
         IsLicensed     = ($null -ne $primary -and $primary.IsLicensed)
         CimUnavailable = $cimUnavailable
         Summary        = if ($cimUnavailable) { 'Licensing CIM query unavailable in current session' } elseif ($null -ne $primary) { "$($primary.LicenseStatusText) ($($primary.ProductKeyChannel))" } else { 'No Windows license entry found' }
     }
+    $script:VivaWindowsLicenseCache = $result
+    return $result
 }
 
 function Resolve-VivaDigitalLicenseAssessment {
@@ -147,15 +206,17 @@ function Get-VivaDigitalLicenseStatus {
         Detects Windows digital license indicators and firmware-embedded OA3x product key presence.
     #>
     [CmdletBinding()]
-    param()
+    param(
+        [switch]$Refresh
+    )
 
-    $winLic = Get-VivaWindowsLicenseStatus
-    $service = $null
-    try {
-        $service = Get-CimInstance -ClassName SoftwareLicensingService -ErrorAction Stop
-    } catch {
-        $service = $null
+    if (-not $Refresh -and $null -ne $script:VivaDigitalLicenseCache) {
+        return $script:VivaDigitalLicenseCache
     }
+
+    $winLic = Get-VivaWindowsLicenseStatus -Refresh:$Refresh
+    $snapshot = Get-VivaSppSnapshot
+    $service = $snapshot.Service
 
     $oa3Present = $false
     if ($null -ne $service -and -not [string]::IsNullOrWhiteSpace($service.OA3xOriginalProductKey)) {
@@ -167,7 +228,9 @@ function Get-VivaDigitalLicenseStatus {
     $isLicensed = ($null -ne $primary -and $primary.IsLicensed)
     $licenseText = if ($null -ne $primary) { $primary.LicenseStatusText } else { 'Unknown' }
 
-    return (Resolve-VivaDigitalLicenseAssessment -IsLicensed $isLicensed -Channel $channel -Oa3Present $oa3Present -LicenseStatusText $licenseText)
+    $result = Resolve-VivaDigitalLicenseAssessment -IsLicensed $isLicensed -Channel $channel -Oa3Present $oa3Present -LicenseStatusText $licenseText
+    $script:VivaDigitalLicenseCache = $result
+    return $result
 }
 
 function Get-VivaOfficeInfo {
@@ -176,11 +239,17 @@ function Get-VivaOfficeInfo {
         Detects local Microsoft Office installations (Click-to-Run and MSI) and ospp.vbs path.
     #>
     [CmdletBinding()]
-    param()
+    param(
+        [switch]$Refresh
+    )
 
-    $c2rPaths = @(
-        'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration',
-        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Office\ClickToRun\Configuration'
+    if (-not $Refresh -and $null -ne $script:VivaOfficeInfoCache) {
+        return $script:VivaOfficeInfoCache
+    }
+
+    $c2rSubKeys = @(
+        @{ Path = 'SOFTWARE\Microsoft\Office\ClickToRun\Configuration'; Platform = $null },
+        @{ Path = 'SOFTWARE\WOW6432Node\Microsoft\Office\ClickToRun\Configuration'; Platform = 'x86' }
     )
 
     $installType = 'Not Detected'
@@ -189,40 +258,62 @@ function Get-VivaOfficeInfo {
     $platform = 'N/A'
     $installed = $false
 
-    foreach ($regPath in $c2rPaths) {
-        if (Test-Path -LiteralPath $regPath) {
-            $props = Get-ItemProperty -LiteralPath $regPath -ErrorAction SilentlyContinue
-            if ($null -ne $props -and -not [string]::IsNullOrWhiteSpace($props.ProductReleaseIds)) {
-                $installed = $true
-                $installType = 'Click-to-Run'
-                $releaseIds = @($props.ProductReleaseIds -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-                if (-not [string]::IsNullOrWhiteSpace($props.VersionToReport)) {
-                    $version = [string]$props.VersionToReport
-                } elseif (-not [string]::IsNullOrWhiteSpace($props.ClientVersionToReport)) {
-                    $version = [string]$props.ClientVersionToReport
+    foreach ($entry in $c2rSubKeys) {
+        $regKey = $null
+        try {
+            $regKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($entry.Path)
+            if ($null -ne $regKey) {
+                $relRaw = $regKey.GetValue('ProductReleaseIds')
+                if (-not [string]::IsNullOrWhiteSpace($relRaw)) {
+                    $installed = $true
+                    $installType = 'Click-to-Run'
+                    $releaseIds = @([string]$relRaw -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+                    $vReport = $regKey.GetValue('VersionToReport')
+                    $cReport = $regKey.GetValue('ClientVersionToReport')
+                    if (-not [string]::IsNullOrWhiteSpace($vReport)) {
+                        $version = [string]$vReport
+                    } elseif (-not [string]::IsNullOrWhiteSpace($cReport)) {
+                        $version = [string]$cReport
+                    }
+                    $platVal = $regKey.GetValue('Platform')
+                    if (-not [string]::IsNullOrWhiteSpace($platVal)) {
+                        $platform = [string]$platVal
+                    } elseif ($null -ne $entry.Platform) {
+                        $platform = $entry.Platform
+                    }
+                    break
                 }
-                if (-not [string]::IsNullOrWhiteSpace($props.Platform)) {
-                    $platform = [string]$props.Platform
-                }
-                break
             }
+        } catch {
+            # Ignore inaccessible registry keys
+        } finally {
+            if ($null -ne $regKey) { $regKey.Dispose() }
         }
     }
 
     if (-not $installed) {
         foreach ($ver in @('16.0', '15.0', '14.0')) {
-            $msiPath = "HKLM:\SOFTWARE\Microsoft\Office\$ver\Common\InstallRoot"
-            $msiWow  = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Office\$ver\Common\InstallRoot"
-            foreach ($p in @($msiPath, $msiWow)) {
-                if (Test-Path -LiteralPath $p) {
-                    $props = Get-ItemProperty -LiteralPath $p -ErrorAction SilentlyContinue
-                    if ($null -ne $props -and -not [string]::IsNullOrWhiteSpace($props.Path)) {
-                        $installed = $true
-                        $installType = "MSI (Office $ver)"
-                        $version = $ver
-                        $platform = if ($p -match 'WOW6432Node') { 'x86' } else { 'x64' }
-                        break
+            foreach ($sub in @(
+                @{ Path = "SOFTWARE\Microsoft\Office\$ver\Common\InstallRoot"; Arch = 'x64' },
+                @{ Path = "SOFTWARE\WOW6432Node\Microsoft\Office\$ver\Common\InstallRoot"; Arch = 'x86' }
+            )) {
+                $regKey = $null
+                try {
+                    $regKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($sub.Path)
+                    if ($null -ne $regKey) {
+                        $pathVal = $regKey.GetValue('Path')
+                        if (-not [string]::IsNullOrWhiteSpace($pathVal)) {
+                            $installed = $true
+                            $installType = "MSI (Office $ver)"
+                            $version = $ver
+                            $platform = $sub.Arch
+                            break
+                        }
                     }
+                } catch {
+                    # Ignore inaccessible registry keys
+                } finally {
+                    if ($null -ne $regKey) { $regKey.Dispose() }
                 }
             }
             if ($installed) { break }
@@ -238,14 +329,14 @@ function Get-VivaOfficeInfo {
 
     $osppPath = $null
     foreach ($candidate in $candidateOspp) {
-        if (Test-Path -LiteralPath $candidate) {
+        if ([System.IO.File]::Exists($candidate)) {
             $osppPath = $candidate
             $installed = $true
             break
         }
     }
 
-    return [PSCustomObject]@{
+    $officeInfoResult = [PSCustomObject]@{
         Installed         = $installed
         InstallType       = $installType
         ProductReleaseIds = $releaseIds
@@ -253,23 +344,29 @@ function Get-VivaOfficeInfo {
         Platform          = $platform
         OsppPath          = $osppPath
     }
+    $script:VivaOfficeInfoCache = $officeInfoResult
+    return $officeInfoResult
 }
 
 function Get-VivaOfficeLicenseStatus {
     <#
     .SYNOPSIS
-        Checks local Microsoft Office licensing status via SoftwareLicensingProduct CIM class.
+        Checks local Microsoft Office licensing status via cached SoftwareLicensingProduct snapshot.
     #>
     [CmdletBinding()]
-    param()
+    param(
+        [switch]$Refresh
+    )
 
-    $officeInfo = Get-VivaOfficeInfo
+    if (-not $Refresh -and $null -ne $script:VivaOfficeLicenseCache) {
+        return $script:VivaOfficeLicenseCache
+    }
+
+    $officeInfo = Get-VivaOfficeInfo -Refresh:$Refresh
     $products = @()
-    try {
-        $products = @(Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='$($script:OfficeAppId)'" -ErrorAction Stop |
-            Where-Object { -not [string]::IsNullOrWhiteSpace($_.PartialProductKey) })
-    } catch {
-        $products = @()
+    if ($officeInfo.Installed -or $null -ne $script:VivaSppSnapshotCache) {
+        $snapshot = Get-VivaSppSnapshot -Refresh:$Refresh
+        $products = @($snapshot.Products | Where-Object { $_.ApplicationID -eq $script:OfficeAppId -and -not [string]::IsNullOrWhiteSpace($_.PartialProductKey) })
     }
 
     $items = @()
@@ -297,12 +394,14 @@ function Get-VivaOfficeLicenseStatus {
         "Installed ($($officeInfo.InstallType)) - Subscription / No local SPP key"
     }
 
-    return [PSCustomObject]@{
+    $officeResult = [PSCustomObject]@{
         OfficeInfo    = $officeInfo
         Products      = $items
         IsLicensed    = ($licensedCount -gt 0)
         Summary       = $summary
     }
+    $script:VivaOfficeLicenseCache = $officeResult
+    return $officeResult
 }
 
 function Install-VivaGenuineProductKey {
@@ -372,6 +471,7 @@ function Install-VivaGenuineProductKey {
         return [PSCustomObject]@{ Success = $false; Message = $errMsg; Output = $output }
     }
 
+    Clear-VivaLicensingCache
     Write-VivaStatus -Message "$Target product key ($masked) installed successfully." -Type Success -Category 'Licensing'
 
     if ($ActivateAfterInstall) {
@@ -429,6 +529,7 @@ function Invoke-VivaOnlineActivation {
     $joined = ($output -join ' ')
 
     $ok = ($exitCode -eq 0 -and ($joined -match 'successfully' -or $joined -notmatch 'Error'))
+    Clear-VivaLicensingCache
     Write-VivaStatus -Message $(if ($ok) { "$Target activation command completed." } else { "$Target activation reported issues (Exit Code: $exitCode)." }) -Type $(if ($ok) { 'Success' } else { 'Warning' }) -Category 'Licensing'
 
     return [PSCustomObject]@{
@@ -550,6 +651,7 @@ function Set-VivaKmsServer {
         return [PSCustomObject]@{ Success = $false; Message = ($out -join ' | ') }
     }
 
+    Clear-VivaLicensingCache
     Write-VivaStatus -Message "Configured $Target KMS host: $($validation.Host):$($validation.Port)." -Type Success -Category 'KMS'
 
     if ($ActivateNow) {
@@ -597,6 +699,7 @@ function Clear-VivaKmsServer {
         & cscript.exe //nologo $office.OsppPath /remhst | Out-Null
     }
 
+    Clear-VivaLicensingCache
     Write-VivaStatus -Message "Cleared $Target KMS host setting." -Type Success -Category 'KMS'
     return [PSCustomObject]@{ Success = $true; Message = "Cleared $Target KMS host setting." }
 }
@@ -764,6 +867,7 @@ function Invoke-VivaActivationTroubleshoot {
 
 Export-ModuleMember -Function @(
     'ConvertFrom-VivaLicenseStatusCode',
+    'Clear-VivaLicensingCache',
     'Get-VivaWindowsLicenseStatus',
     'Resolve-VivaDigitalLicenseAssessment',
     'Get-VivaDigitalLicenseStatus',

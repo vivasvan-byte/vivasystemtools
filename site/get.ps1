@@ -161,7 +161,7 @@ try {
         }
     }
 
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $entryPs1
+    & $entryPs1
 } finally {
     if (-not $Elevate -and (Test-Path -LiteralPath $stageRoot)) {
         Remove-Item -LiteralPath $stageRoot -Recurse -Force -ErrorAction SilentlyContinue
