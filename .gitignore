@@ -11,6 +11,9 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 
+# Wrangler local cache
+.wrangler/
+
 # Editor / IDE directories
 .vscode/
 .idea/

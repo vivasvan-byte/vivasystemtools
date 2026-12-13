@@ -14,7 +14,7 @@
   const zipUrl = originBase + "/releases/" + (cfg.zipFileName || "VivaSystemTools-v1.0.0.zip");
   const sumsUrl = originBase + (cfg.checksumsPath || "/releases/SHA256SUMS.txt");
 
-  const quickLaunchCmd = `irm "${launcherUrl}" | iex`;
+  const quickLaunchCmd = `irm ${launcherUrl} | iex`;
   const downloadInspectCmd =
     `$vivaGet = "$env:TEMP\\viva-get.ps1"; ` +
     `Invoke-WebRequest "${launcherUrl}" -OutFile $vivaGet -UseBasicParsing; ` +

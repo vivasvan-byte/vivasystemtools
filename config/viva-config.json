@@ -6,11 +6,10 @@
   "releaseChannel": "stable",
   "urls": {
     "websiteBaseUrl": "https://vivasystemtools.pages.dev",
-    "customDomainPlaceholder": "https://tools.vivasvanbyte.example",
     "manifestUrl": "https://vivasystemtools.pages.dev/releases/manifest.json",
     "launcherUrl": "https://vivasystemtools.pages.dev/get.ps1",
-    "githubRepoUrl": "https://github.com/vivasvanbyte/VivaSystemTools",
-    "githubReleasesUrl": "https://github.com/vivasvanbyte/VivaSystemTools/releases",
+    "githubRepoUrl": "https://github.com/vivasvan-byte/vivasystemtools",
+    "githubReleasesUrl": "https://github.com/vivasvan-byte/vivasystemtools/releases",
     "documentationUrl": "https://vivasystemtools.pages.dev/#documentation"
   },
   "security": {

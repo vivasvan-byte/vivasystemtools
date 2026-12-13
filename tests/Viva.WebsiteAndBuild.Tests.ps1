@@ -44,6 +44,12 @@ Describe 'Website, Release Package, and Security Static Checks' {
 
         $css = Get-Content -LiteralPath (Join-Path $siteDir 'assets\styles.css') -Raw -Encoding UTF8
         $css | Should Not Match 'white-space:\s*nowrap'
+        $css | Should Match '#FFFFFF'
+        $css | Should Match '#F0F7FF'
+        $css | Should Match '#DBEAFE'
+        $css | Should Match '#2563EB'
+        $css | Should Match '#1E293B'
+        $css | Should Not Match 'linear-gradient|radial-gradient'
     }
 
     It 'has built valid release artifacts in dist and site/releases matching SHA-256' {

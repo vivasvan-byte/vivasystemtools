@@ -48,7 +48,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\src\VivaSystemTools.ps1 -A
 
 ### Option 2: Verified Download, Inspect & Launch (Recommended)
 
-Download `get.ps1`, inspect its contents, then launch with `-BaseUrl` set to the active mirror (HTTPS in production; loopback `http://127.0.0.1:8788` is permitted for local development):
+Download `get.ps1`, inspect its contents, then launch with `-BaseUrl` set to the active release mirror:
 
 ```powershell
 $vivaGet = "$env:TEMP\viva-get.ps1"
@@ -60,10 +60,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $vivaGet -BaseUrl "https://v
 ### Option 3: Quick-Launch (Optional)
 
 ```powershell
-irm "https://vivasystemtools.pages.dev/get.ps1" | iex
+irm https://vivasystemtools.pages.dev/get.ps1 | iex
 ```
 
-`get.ps1` automatically configures the base URL from the command invocation (supporting both localhost and production), retrieves `manifest.json`, downloads the release ZIP, verifies its SHA-256 checksum, and requests explicit user confirmation before extracting or running.
+`get.ps1` automatically resolves the active base URL, enforces HTTPS in production, retrieves `manifest.json`, downloads the release ZIP, verifies its SHA-256 checksum, and requests explicit user confirmation before extracting or running.
+
+- **Website**: https://vivasystemtools.pages.dev
+- **Repository**: https://github.com/vivasvan-byte/vivasystemtools
 
 ---
 

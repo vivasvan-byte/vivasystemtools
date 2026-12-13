@@ -26,7 +26,7 @@
         <a href="#troubleshooting">Troubleshooting</a>
         <a href="#security">Security</a>
         <a href="#changelog">Changelog</a>
-        <a data-viva-href="github" href="https://github.com/vivasvanbyte/VivaSystemTools" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a data-viva-href="github" href="https://github.com/vivasvan-byte/vivasystemtools" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
     </div>
   </header>
@@ -46,7 +46,7 @@
         <div class="hero-actions">
           <a class="btn btn-primary" data-viva-href="zip" href="releases/VivaSystemTools-v1.0.0.zip">Download Portable ZIP (<span data-viva-text="version">v1.0.0</span>)</a>
           <a class="btn btn-secondary" data-viva-href="launcher" href="get.ps1" download>Direct Launcher Script (get.ps1)</a>
-          <a class="btn btn-secondary" data-viva-href="github" href="https://github.com/vivasvanbyte/VivaSystemTools" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
+          <a class="btn btn-secondary" data-viva-href="github" href="https://github.com/vivasvan-byte/vivasystemtools" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
         </div>
 
         <div class="command-panel">
@@ -55,7 +55,7 @@
             <span data-viva-text="baseUrl">https://vivasystemtools.pages.dev</span>
           </div>
           <div class="command-row">
-            <code id="heroQuickLaunch" data-viva-cmd="quickLaunch">irm "https://vivasystemtools.pages.dev/get.ps1" | iex</code>
+            <code id="heroQuickLaunch" data-viva-cmd="quickLaunch">irm https://vivasystemtools.pages.dev/get.ps1 | iex</code>
             <button class="copy-btn" type="button" data-copy-target="heroQuickLaunch">Copy</button>
           </div>
           <div class="manifest-meta">
@@ -161,7 +161,7 @@
           <h3>Optional Quick-Launch Command</h3>
           <p>For convenience, run the short PowerShell launcher directly. It automatically configures the active base URL, verifies the release archive's SHA-256 checksum, enforces HTTPS in production (allowing loopback HTTP only for localhost testing), and asks for user confirmation before extracting or running.</p>
           <div class="command-row" style="margin-top:0.75rem;">
-            <code id="installQuickLaunch" data-viva-cmd="quickLaunch">irm "https://vivasystemtools.pages.dev/get.ps1" | iex</code>
+            <code id="installQuickLaunch" data-viva-cmd="quickLaunch">irm https://vivasystemtools.pages.dev/get.ps1 | iex</code>
             <button class="copy-btn" type="button" data-copy-target="installQuickLaunch">Copy</button>
           </div>
         </div>
@@ -207,7 +207,7 @@
           <div class="card">
             <h3>Official Licensing &amp; KMS Policy</h3>
             <p>VivaSystem Tools strictly wraps supported Microsoft tooling:</p>
-            <ul style="color:var(--text-muted); padding-left:1.2rem; margin:0.65rem 0 0;">
+            <ul>
               <li><strong>Genuine Keys:</strong> Uses <code>slmgr.vbs /ipk</code> + <code>/ato</code> and Office <code>ospp.vbs /inpkey</code> + <code>/act</code>.</li>
               <li><strong>Organizational KMS:</strong> Configures authorized enterprise KMS servers (<code>/skms</code>) and supports full recovery (<code>/ckms</code>).</li>
               <li><strong>Compliance:</strong> Never bypasses Microsoft activation, never emulates KMS servers, and never alters protected system licensing binaries.</li>
@@ -217,7 +217,7 @@
           <div class="card">
             <h3>Custom Domain &amp; Cloudflare Pages Setup</h3>
             <p>All website and application URLs are centralized and configurable:</p>
-            <ul style="color:var(--text-muted); padding-left:1.2rem; margin:0.65rem 0 0;">
+            <ul>
               <li><strong>Website:</strong> Edit <code>site/assets/config.js</code> or attach a custom domain in Cloudflare Pages (auto-detected via <code>window.location.origin</code>).</li>
               <li><strong>CLI / Updater:</strong> Edit <code>config/viva-config.json</code> or create <code>config/viva-config.local.json</code>.</li>
               <li><strong>Release Builder:</strong> Run <code>.\scripts\Build-Release.ps1 -BaseUrl "https://your-domain.com"</code>.</li>
@@ -316,7 +316,7 @@
         <h2 class="section-title">Changelog</h2>
         <div class="card">
           <h3>v1.0.0 — Initial Production Release (2026-12-13)</h3>
-          <ul style="color:var(--text-muted); padding-left:1.2rem; margin:0.65rem 0 0;">
+          <ul>
             <li>Independent PowerShell 5.1 &amp; Batch architecture for Windows 10/11 x64 under VIVASVAN BYTE.</li>
             <li>Automatic OS, Office (C2R &amp; MSI), Windows license, Digital License, and OA3x firmware key detection.</li>
             <li>Genuine key installation/activation, authorized organizational KMS configuration &amp; recovery, and activation troubleshooter.</li>
@@ -334,7 +334,7 @@
         <strong>VIVASVAN BYTE</strong> &mdash; VivaSystem Tools (<span data-viva-text="version">v1.0.0</span>) &bull; MIT License
       </div>
       <div>
-        <a data-viva-href="github" href="https://github.com/vivasvanbyte/VivaSystemTools" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        <a data-viva-href="github" href="https://github.com/vivasvan-byte/vivasystemtools" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
         &bull;
         <a data-viva-href="manifest" href="releases/manifest.json">Release Manifest</a>
         &bull;
