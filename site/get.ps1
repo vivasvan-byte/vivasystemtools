@@ -44,6 +44,34 @@ function Assert-AllowedReleaseUri {
     throw "Security policy requires HTTPS for production URLs (HTTP is allowed only for loopback development addresses). Rejected: $UriString"
 }
 
+function Get-VivaExecutionPolicyStatus {
+    $effective = [string](Get-ExecutionPolicy)
+    $scopeList = @(Get-ExecutionPolicy -List)
+    $machinePolicy = [string](($scopeList | Where-Object { $_.Scope -eq 'MachinePolicy' } | Select-Object -First 1).ExecutionPolicy)
+    $userPolicy = [string](($scopeList | Where-Object { $_.Scope -eq 'UserPolicy' } | Select-Object -First 1).ExecutionPolicy)
+
+    $restrictive = @('Restricted', 'AllSigned')
+    $gpoBlocked = ($machinePolicy -in $restrictive) -or ($userPolicy -in $restrictive)
+    $gpoScope = if ($machinePolicy -in $restrictive) {
+        "MachinePolicy ($machinePolicy)"
+    } elseif ($userPolicy -in $restrictive) {
+        "UserPolicy ($userPolicy)"
+    } else {
+        $null
+    }
+
+    $inProcessPermitted = ($effective -in @('Bypass', 'Unrestricted', 'RemoteSigned'))
+
+    return [PSCustomObject]@{
+        Effective          = $effective
+        MachinePolicy      = $machinePolicy
+        UserPolicy         = $userPolicy
+        GroupPolicyBlocked = $gpoBlocked
+        GroupPolicyScope   = $gpoScope
+        InProcessPermitted = $inProcessPermitted
+    }
+}
+
 function Get-InvokedLauncherBaseUrl {
     try {
         $stackText = (Get-PSCallStack | ForEach-Object {
@@ -165,7 +193,24 @@ try {
         return
     }
 
+    $policyStatus = Get-VivaExecutionPolicyStatus
+    Write-Host "  [i] ExecutionPolicy : $($policyStatus.Effective)" -ForegroundColor Gray
+
+    if ($policyStatus.GroupPolicyBlocked) {
+        Write-Host ''
+        Write-Host "  [X] Blocked by organizational Group Policy: $($policyStatus.GroupPolicyScope)." -ForegroundColor Red
+        Write-Host '  [-] VivaSystem Tools respects Group Policy and will not override it.' -ForegroundColor Yellow
+        Write-Host '  [-] Contact your IT administrator for a signed or approved deployment.' -ForegroundColor Yellow
+        Remove-Item -LiteralPath $stageRoot -Recurse -Force -ErrorAction SilentlyContinue
+        return
+    }
+
     Write-Host ''
+    if (-not $policyStatus.InProcessPermitted) {
+        Write-Host "  [!] Effective PowerShell execution policy '$($policyStatus.Effective)' restricts local scripts." -ForegroundColor Yellow
+        Write-Host '  [i] After confirmation, VivaSystem Tools will launch using a temporary process-scoped' -ForegroundColor Cyan
+        Write-Host '      session (-ExecutionPolicy Bypass) without changing system or user policies.' -ForegroundColor Cyan
+    }
     Write-Host '  [!] Confirmation required before extracting and running VivaSystem Tools.' -ForegroundColor Yellow
     $answer = Read-Host '  Proceed to extract and launch VivaSystem Tools? [y/N]'
     if ($null -eq $answer -or $answer.Trim() -notmatch '^(y|yes)$') {
@@ -184,13 +229,23 @@ try {
 
     if ($Elevate) {
         $elevPrompt = Read-Host '  Confirm UAC Administrator elevation? [y/N]'
-        if ($elevPrompt.Trim() -match '^(y|yes)$') {
+        if ($null -ne $elevPrompt -and $elevPrompt.Trim() -match '^(y|yes)$') {
             Start-Process -FilePath 'powershell.exe' -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$entryPs1`"" -Verb RunAs
             return
         }
     }
 
-    & $entryPs1
+    if ($policyStatus.InProcessPermitted) {
+        $hasMotw = $null -ne (Get-Item -LiteralPath $entryPs1 -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue)
+        if ($policyStatus.Effective -eq 'RemoteSigned' -and $hasMotw) {
+            Write-Host '  [i] Extracted script carries Zone.Identifier under RemoteSigned; launching process-scoped session...' -ForegroundColor Cyan
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $entryPs1
+        } else {
+            & $entryPs1
+        }
+    } else {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $entryPs1
+    }
 } finally {
     if (-not $Elevate -and (Test-Path -LiteralPath $stageRoot)) {
         Remove-Item -LiteralPath $stageRoot -Recurse -Force -ErrorAction SilentlyContinue

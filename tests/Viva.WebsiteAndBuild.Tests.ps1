@@ -78,6 +78,13 @@ Describe 'Website, Release Package, and Security Static Checks' {
         $errText | Should Match 'Security policy'
     }
 
+    It 'respects Group Policy and never permanently alters system or user execution policy in get.ps1' {
+        $getContent = Get-Content -LiteralPath (Join-Path $root 'scripts\get.ps1') -Raw -Encoding UTF8
+        $getContent | Should Match 'MachinePolicy'
+        $getContent | Should Match 'UserPolicy'
+        $getContent | Should Not Match 'Set-ExecutionPolicy'
+    }
+
     It 'parses all PowerShell scripts and modules with zero syntax errors' {
         $psFiles = Get-ChildItem -Path $root -Include *.ps1, *.psm1 -Recurse -File
         foreach ($f in $psFiles) {
