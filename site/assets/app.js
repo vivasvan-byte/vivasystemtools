@@ -14,6 +14,7 @@
   const zipUrl = originBase + "/releases/" + (cfg.zipFileName || "VivaSystemTools-v1.0.0.zip");
   const sumsUrl = originBase + (cfg.checksumsPath || "/releases/SHA256SUMS.txt");
 
+  const quickLaunchCmd = `irm "${launcherUrl}" | iex`;
   const downloadInspectCmd =
     `$vivaGet = "$env:TEMP\\viva-get.ps1"; ` +
     `Invoke-WebRequest "${launcherUrl}" -OutFile $vivaGet -UseBasicParsing; ` +
@@ -24,6 +25,10 @@
     `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\\viva-get.ps1" -BaseUrl "${originBase}" -VerifyOnly`;
 
   // Hydrate dynamic URLs and commands across the page
+  document.querySelectorAll("[data-viva-cmd='quickLaunch']").forEach((el) => {
+    el.textContent = quickLaunchCmd;
+  });
+
   document.querySelectorAll("[data-viva-cmd='downloadInspect']").forEach((el) => {
     el.textContent = downloadInspectCmd;
   });

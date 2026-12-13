@@ -51,20 +51,15 @@
 
         <div class="command-panel">
           <div class="command-header">
-            <span><strong>Verified PowerShell Launcher</strong> (Download &rarr; Inspect &rarr; SHA-256 Verify &rarr; Confirm)</span>
+            <span><strong>Quick-Launch (Optional)</strong> &bull; SHA-256 Verified &bull; User Confirmation</span>
             <span data-viva-text="baseUrl">https://vivasystemtools.pages.dev</span>
           </div>
-          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.35rem;">1. Download &amp; inspect <code>get.ps1</code> before executing:</div>
-          <div class="command-row" style="margin-bottom:0.65rem;">
-            <code id="heroDownloadInspect" data-viva-cmd="downloadInspect">$vivaGet = "$env:TEMP\viva-get.ps1"; Invoke-WebRequest "https://vivasystemtools.pages.dev/get.ps1" -OutFile $vivaGet -UseBasicParsing; Get-Content $vivaGet</code>
-            <button class="copy-btn" type="button" data-copy-target="heroDownloadInspect">Copy</button>
-          </div>
-          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.35rem;">2. Run verified launcher with explicit <code>-BaseUrl</code>:</div>
           <div class="command-row">
-            <code id="heroLaunchCmd" data-viva-cmd="launch">powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\viva-get.ps1" -BaseUrl "https://vivasystemtools.pages.dev"</code>
-            <button class="copy-btn" type="button" data-copy-target="heroLaunchCmd">Copy</button>
+            <code id="heroQuickLaunch" data-viva-cmd="quickLaunch">irm "https://vivasystemtools.pages.dev/get.ps1" | iex</code>
+            <button class="copy-btn" type="button" data-copy-target="heroQuickLaunch">Copy</button>
           </div>
           <div class="manifest-meta">
+            <span>Safer alternative: <a href="#install">Download &amp; Inspect (Recommended)</a></span>
             <span>Release Date: <strong id="manifestDate">2026-12-13</strong></span>
             <span>Package SHA-256: <code id="manifestSha256">Verified via manifest.json</code></span>
             <span><a data-viva-href="sums" href="releases/SHA256SUMS.txt">SHA256SUMS.txt</a> &bull; <a data-viva-href="manifest" href="releases/manifest.json">manifest.json</a></span>
@@ -139,17 +134,18 @@
     <!-- Installation & Distribution -->
     <section id="install">
       <div class="container">
-        <h2 class="section-title">Installation &amp; Launch Methods</h2>
-        <p class="section-desc">Choose the verified download-inspect-execute workflow, checksum-only verification, or portable offline ZIP archive.</p>
+        <h2 class="section-title">Advanced Installation &amp; Launch Methods</h2>
+        <p class="section-desc">Use the recommended download-and-inspect workflow, optional quick-launch, checksum-only verification, or portable offline ZIP archive.</p>
 
         <div class="tabs">
-          <button class="tab-btn active" type="button" data-tab-group="install" data-tab-target="tab-verified">1. Download, Inspect &amp; Launch</button>
-          <button class="tab-btn" type="button" data-tab-group="install" data-tab-target="tab-verify">2. Verify Integrity Only</button>
-          <button class="tab-btn" type="button" data-tab-group="install" data-tab-target="tab-portable">3. Portable ZIP / Batch</button>
+          <button class="tab-btn active" type="button" data-tab-group="install" data-tab-target="tab-verified">1. Download &amp; Inspect (Recommended)</button>
+          <button class="tab-btn" type="button" data-tab-group="install" data-tab-target="tab-quick">2. Quick-Launch (irm | iex)</button>
+          <button class="tab-btn" type="button" data-tab-group="install" data-tab-target="tab-verify">3. Verify Integrity Only</button>
+          <button class="tab-btn" type="button" data-tab-group="install" data-tab-target="tab-portable">4. Portable ZIP / Batch</button>
         </div>
 
         <div class="tab-panel active card" id="tab-verified" data-tab-group="install">
-          <h3>Verified Download, Inspection &amp; Launch</h3>
+          <h3>Download, Inspect &amp; Launch (Recommended)</h3>
           <p>Download <code>get.ps1</code> to a temporary file, inspect its source code, then execute it with the explicit <code>-BaseUrl</code>. The launcher verifies the archive's SHA-256 hash against <code>manifest.json</code> and asks for your confirmation before launching.</p>
           <div class="command-row" style="margin-top:0.75rem;">
             <code id="installDownloadInspect" data-viva-cmd="downloadInspect">$vivaGet = "$env:TEMP\viva-get.ps1"; Invoke-WebRequest "https://vivasystemtools.pages.dev/get.ps1" -OutFile $vivaGet -UseBasicParsing; Get-Content $vivaGet</code>
@@ -158,6 +154,15 @@
           <div class="command-row" style="margin-top:0.65rem;">
             <code id="installLaunchCmd" data-viva-cmd="launch">powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\viva-get.ps1" -BaseUrl "https://vivasystemtools.pages.dev"</code>
             <button class="copy-btn" type="button" data-copy-target="installLaunchCmd">Copy</button>
+          </div>
+        </div>
+
+        <div class="tab-panel card" id="tab-quick" data-tab-group="install">
+          <h3>Optional Quick-Launch Command</h3>
+          <p>For convenience, run the short PowerShell launcher directly. It automatically configures the active base URL, verifies the release archive's SHA-256 checksum, enforces HTTPS in production (allowing loopback HTTP only for localhost testing), and asks for user confirmation before extracting or running.</p>
+          <div class="command-row" style="margin-top:0.75rem;">
+            <code id="installQuickLaunch" data-viva-cmd="quickLaunch">irm "https://vivasystemtools.pages.dev/get.ps1" | iex</code>
+            <button class="copy-btn" type="button" data-copy-target="installQuickLaunch">Copy</button>
           </div>
         </div>
 

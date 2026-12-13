@@ -7,9 +7,9 @@
     "minOsBuild":  10240,
     "architecture":  "x64",
     "fileName":  "VivaSystemTools-v1.0.0.zip",
-    "sizeBytes":  34705,
+    "sizeBytes":  34757,
     "downloadPath":  "/releases/VivaSystemTools-v1.0.0.zip",
     "downloadUrl":  "https://vivasystemtools.pages.dev/releases/VivaSystemTools-v1.0.0.zip",
-    "sha256":  "2C0517B90CEE0A3C4DAE9BB360C7B40AF6F5CD0A087BF8DC9E1A2E8096A05ABB",
+    "sha256":  "2D6F036E7E9B451FD58D9FB370AA9B5624787E9EB6DE88D97689A37467C97D59",
     "releaseNotes":  "VIVASVAN BYTE VivaSystem Tools v1.0.0 initial production release."
 }

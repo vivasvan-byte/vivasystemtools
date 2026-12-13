@@ -44,9 +44,38 @@ function Assert-AllowedReleaseUri {
     throw "Security policy requires HTTPS for production URLs (HTTP is allowed only for loopback development addresses). Rejected: $UriString"
 }
 
+function Get-InvokedLauncherBaseUrl {
+    try {
+        $stackText = (Get-PSCallStack | ForEach-Object {
+            if ($null -ne $_.Position -and -not [string]::IsNullOrWhiteSpace($_.Position.Text)) {
+                $_.Position.Text
+            }
+        }) -join "`n"
+
+        $match = [System.Text.RegularExpressions.Regex]::Match(
+            $stackText,
+            '(https?://[^\s"''`]+?)/get\.ps1(?:\?[^\s"''`]*)?',
+            [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+        )
+        if ($match.Success) {
+            return $match.Groups[1].Value.TrimEnd('/')
+        }
+    } catch {
+        # Fallback to environment or default production URL
+    }
+    return $null
+}
+
 Write-Host ''
 Write-Host '  VIVASVAN BYTE - VivaSystem Tools Verified Launcher' -ForegroundColor Cyan
 Write-Host '  ==================================================' -ForegroundColor DarkGray
+
+$detectedCallStackBase = Get-InvokedLauncherBaseUrl
+if ([string]::IsNullOrWhiteSpace($BaseUrl) -and -not [string]::IsNullOrWhiteSpace($env:VIVA_BASE_URL)) {
+    $BaseUrl = $env:VIVA_BASE_URL
+} elseif ([string]::IsNullOrWhiteSpace($BaseUrl) -and -not [string]::IsNullOrWhiteSpace($detectedCallStackBase)) {
+    $BaseUrl = $detectedCallStackBase
+}
 
 $explicitBaseProvided = -not [string]::IsNullOrWhiteSpace($BaseUrl)
 

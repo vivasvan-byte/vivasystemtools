@@ -33,12 +33,17 @@ Describe 'Website, Release Package, and Security Static Checks' {
         $html | Should Match 'id="security"'
         $html | Should Match 'id="changelog"'
         $html | Should Match 'github'
-        $html | Should Not Match 'irm\s+.*\s*\|\s*iex'
+        $html | Should Match 'irm\s+.*\s*\|\s*iex'
+        $html | Should Match 'Download, Inspect'
+        $html | Should Match 'Recommended'
         $html | Should Match '-BaseUrl'
 
         $appJs = Get-Content -LiteralPath (Join-Path $siteDir 'assets\app.js') -Raw -Encoding UTF8
-        $appJs | Should Not Match 'irm\s+.*\|\s*iex'
+        $appJs | Should Match 'quickLaunchCmd'
         $appJs | Should Match '-BaseUrl'
+
+        $css = Get-Content -LiteralPath (Join-Path $siteDir 'assets\styles.css') -Raw -Encoding UTF8
+        $css | Should Not Match 'white-space:\s*nowrap'
     }
 
     It 'has built valid release artifacts in dist and site/releases matching SHA-256' {
