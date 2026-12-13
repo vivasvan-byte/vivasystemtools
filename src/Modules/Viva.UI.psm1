@@ -65,6 +65,23 @@ function Wait-VivaContinue {
     Read-Host '  Press [Enter] to continue' | Out-Null
 }
 
+function Read-VivaMenuChoice {
+    <#
+    .SYNOPSIS
+        Reads a menu selection safely, treating EOF ($null) as exit ('0').
+    #>
+    [CmdletBinding()]
+    param(
+        [string]$Prompt = '  Select option'
+    )
+
+    $raw = Read-Host $Prompt
+    if ($null -eq $raw) {
+        return '0'
+    }
+    return $raw.Trim().ToUpperInvariant()
+}
+
 function Get-VivaSystemSnapshot {
     <#
     .SYNOPSIS
@@ -112,7 +129,7 @@ function Show-VivaLicenseOverviewMenu {
     }
 
     Write-Host '  --- DIGITAL LICENSE & FIRMWARE KEY ---' -ForegroundColor Cyan
-    Write-Host ("  Digital License : {0}" -f $(if ($dig.DigitalLicenseDetected) { 'Detected' } else { 'Not Detected' })) -ForegroundColor $(if ($dig.DigitalLicenseDetected) { 'Green' } else { 'Yellow' })
+    Write-Host ("  Digital License : {0}" -f $dig.EntitlementState) -ForegroundColor $(if ($dig.DigitalLicenseDetected) { 'Green' } else { 'Yellow' })
     Write-Host ("  UEFI/OA3x Key   : {0}" -f $(if ($dig.EmbeddedFirmwareKeyFound) { 'Present in Firmware' } else { 'Not Present / Empty' })) -ForegroundColor Gray
     Write-Host ("  Details         : {0}" -f $dig.Basis) -ForegroundColor Gray
     Write-Host ''
@@ -146,7 +163,7 @@ function Show-VivaKeyActivationMenu {
         Write-Host '  [B] Back to Main Menu   [R] Refresh   [0] Exit' -ForegroundColor DarkGray
         Write-Host ''
 
-        $choice = (Read-Host '  Select option').Trim().ToUpperInvariant()
+        $choice = Read-VivaMenuChoice -Prompt '  Select option'
         switch ($choice) {
             '1' {
                 if (-not (Test-VivaIsAdmin)) {
@@ -216,7 +233,7 @@ function Show-VivaKmsMenu {
         Write-Host '  [B] Back to Main Menu   [R] Refresh   [0] Exit' -ForegroundColor DarkGray
         Write-Host ''
 
-        $choice = (Read-Host '  Select option').Trim().ToUpperInvariant()
+        $choice = Read-VivaMenuChoice -Prompt '  Select option'
         switch ($choice) {
             '1' {
                 $kmsHost = Read-Host '  Enter organizational KMS hostname or IP'
@@ -291,7 +308,7 @@ function Show-VivaTroubleshootMenu {
         Write-Host '  [B] Back to Main Menu   [R] Refresh   [0] Exit' -ForegroundColor DarkGray
         Write-Host ''
 
-        $choice = (Read-Host '  Select option').Trim().ToUpperInvariant()
+        $choice = Read-VivaMenuChoice -Prompt '  Select option'
         switch ($choice) {
             '1' {
                 $diag = Invoke-VivaActivationTroubleshoot
@@ -375,7 +392,7 @@ function Show-VivaSystemRepairMenu {
         Write-Host '  [B] Back to Main Menu   [R] Refresh   [0] Exit' -ForegroundColor DarkGray
         Write-Host ''
 
-        $choice = (Read-Host '  Select option').Trim().ToUpperInvariant()
+        $choice = Read-VivaMenuChoice -Prompt '  Select option'
         $actionMap = @{
             '1' = 'CheckHealth'
             '2' = 'ScanHealth'
@@ -424,7 +441,7 @@ function Show-VivaNetworkMenu {
         Write-Host '  [B] Back to Main Menu   [R] Refresh   [0] Exit' -ForegroundColor DarkGray
         Write-Host ''
 
-        $choice = (Read-Host '  Select option').Trim().ToUpperInvariant()
+        $choice = Read-VivaMenuChoice -Prompt '  Select option'
         switch ($choice) {
             '1' {
                 $net = Invoke-VivaNetworkDiagnostics
@@ -474,7 +491,7 @@ function Show-VivaCleanupMenu {
         Write-Host '  [B] Back to Main Menu   [R] Refresh   [0] Exit' -ForegroundColor DarkGray
         Write-Host ''
 
-        $choice = (Read-Host '  Select option').Trim().ToUpperInvariant()
+        $choice = Read-VivaMenuChoice -Prompt '  Select option'
         switch ($choice) {
             '1' {
                 $preview = Get-VivaTempCleanupPreview -IncludeSystemTemp -IncludeWindowsUpdateCache
@@ -551,7 +568,7 @@ function Show-VivaUpdatesAndLogsMenu {
         Write-Host '  [B] Back to Main Menu   [R] Refresh   [0] Exit' -ForegroundColor DarkGray
         Write-Host ''
 
-        $choice = (Read-Host '  Select option').Trim().ToUpperInvariant()
+        $choice = Read-VivaMenuChoice -Prompt '  Select option'
         switch ($choice) {
             '1' {
                 $upd = Test-VivaUpdate
@@ -629,7 +646,7 @@ function Start-VivaInteractiveConsole {
         Write-Host '  [R] Refresh Status   [0] Exit' -ForegroundColor DarkGray
         Write-Host ''
 
-        $choice = (Read-Host '  Enter selection').Trim().ToUpperInvariant()
+        $choice = Read-VivaMenuChoice -Prompt '  Enter selection'
         $navResult = 'BACK'
 
         switch ($choice) {

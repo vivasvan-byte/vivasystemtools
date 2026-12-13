@@ -46,13 +46,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\src\VivaSystemTools.ps1 -A
 powershell -NoProfile -ExecutionPolicy Bypass -File .\src\VivaSystemTools.ps1 -Action ExportDiagnostics
 ```
 
-### Option 2: Verified One-Command Launcher (After Hosting on Cloudflare Pages)
+### Option 2: Verified Download, Inspect & Launch (Production or Localhost)
+
+Download `get.ps1`, inspect its contents, then launch with `-BaseUrl` set to the active mirror (HTTPS in production; loopback `http://127.0.0.1:8788` is permitted for local development):
 
 ```powershell
-irm "https://vivasystemtools.pages.dev/get.ps1" | iex
+$vivaGet = "$env:TEMP\viva-get.ps1"
+Invoke-WebRequest "https://vivasystemtools.pages.dev/get.ps1" -OutFile $vivaGet -UseBasicParsing
+Get-Content $vivaGet
+powershell -NoProfile -ExecutionPolicy Bypass -File $vivaGet -BaseUrl "https://vivasystemtools.pages.dev"
 ```
 
-`get.ps1` retrieves `manifest.json` over HTTPS, downloads the release ZIP, verifies its SHA-256 checksum, and requests explicit user confirmation before extracting or running.
+`get.ps1` retrieves `manifest.json`, downloads the release ZIP from the matching base URL, verifies its SHA-256 checksum, and requests explicit user confirmation before extracting or running.
 
 ---
 

@@ -83,8 +83,8 @@ function Test-VivaUpdate {
         $CurrentVersion = [string]$config.version
     }
 
-    if (-not (Test-VivaHttpsUrl -Url $ManifestUrl)) {
-        $msg = "Update check blocked: manifest URL must use HTTPS ($ManifestUrl)."
+    if (-not (Test-VivaAllowedReleaseUrl -Url $ManifestUrl)) {
+        $msg = "Update check blocked: manifest URL must use HTTPS (or loopback HTTP for local development): $ManifestUrl"
         Write-VivaLog -Message $msg -Level 'ERROR' -Category 'Updater'
         return [PSCustomObject]@{
             Success         = $false
@@ -100,10 +100,32 @@ function Test-VivaUpdate {
 
     try {
         [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12
-        $manifest = Invoke-RestMethod -Uri $ManifestUrl -Method Get -TimeoutSec 10 -ErrorAction Stop
+        $manifestRaw = Invoke-RestMethod -Uri $ManifestUrl -Method Get -TimeoutSec 10 -ErrorAction Stop
+        $manifest = if ($manifestRaw -is [string]) {
+            $manifestRaw.TrimStart([char]0xFEFF) | ConvertFrom-Json
+        } else {
+            $manifestRaw
+        }
 
-        if ($null -eq $manifest -or [string]::IsNullOrWhiteSpace($manifest.version) -or [string]::IsNullOrWhiteSpace($manifest.sha256)) {
+        if ($null -eq $manifest -or
+            $null -eq $manifest.PSObject.Properties['version'] -or [string]::IsNullOrWhiteSpace($manifest.version) -or
+            $null -eq $manifest.PSObject.Properties['sha256'] -or [string]::IsNullOrWhiteSpace($manifest.sha256)) {
             throw 'Remote manifest is missing required fields (version, sha256).'
+        }
+
+        $manifestUri = [System.Uri]$ManifestUrl
+        $activeOrigin = $manifestUri.GetLeftPart([System.UriPartial]::Authority)
+        $resolvedDownloadUrl = [string]$manifest.downloadUrl
+        $hasDownloadPath = ($null -ne $manifest.PSObject.Properties['downloadPath'] -and -not [string]::IsNullOrWhiteSpace($manifest.downloadPath))
+
+        if ($manifestUri.IsLoopback -and $hasDownloadPath) {
+            $relPath = ([string]$manifest.downloadPath).TrimStart('/')
+            $resolvedDownloadUrl = "$activeOrigin/$relPath"
+        } elseif ([string]::IsNullOrWhiteSpace($resolvedDownloadUrl) -and $hasDownloadPath) {
+            $relPath = ([string]$manifest.downloadPath).TrimStart('/')
+            $resolvedDownloadUrl = "$activeOrigin/$relPath"
+        } elseif (-not [string]::IsNullOrWhiteSpace($resolvedDownloadUrl) -and $resolvedDownloadUrl.StartsWith('/')) {
+            $resolvedDownloadUrl = "$activeOrigin$resolvedDownloadUrl"
         }
 
         $cmp = Compare-VivaSemVer -CurrentVersion $CurrentVersion -LatestVersion ([string]$manifest.version)
@@ -122,7 +144,7 @@ function Test-VivaUpdate {
             UpdateAvailable = $hasUpdate
             CurrentVersion  = $CurrentVersion
             LatestVersion   = [string]$manifest.version
-            DownloadUrl     = [string]$manifest.downloadUrl
+            DownloadUrl     = $resolvedDownloadUrl
             Sha256          = [string]$manifest.sha256
             ReleaseNotes    = [string]$manifest.releaseNotes
             Message         = $msg
@@ -160,8 +182,8 @@ function Save-VivaVerifiedRelease {
         [string]$DestinationPath
     )
 
-    if (-not (Test-VivaHttpsUrl -Url $DownloadUrl)) {
-        throw "Refusing to download from non-HTTPS URL: $DownloadUrl"
+    if (-not (Test-VivaAllowedReleaseUrl -Url $DownloadUrl)) {
+        throw "Refusing to download from insecure non-loopback URL: $DownloadUrl"
     }
 
     $destDir = Split-Path -Path $DestinationPath -Parent

@@ -17,6 +17,19 @@ Describe 'Viva.Licensing Module (Read-Only & Safe Checks)' {
         $dig = Get-VivaDigitalLicenseStatus
         $dig.Basis | Should Not BeNullOrEmpty
         $dig.Channel | Should Not BeNullOrEmpty
+        $dig.EntitlementState | Should Not BeNullOrEmpty
+    }
+
+    It 'does not treat Retail activation alone as confirmed digital entitlement' {
+        $retailOnly = Resolve-VivaDigitalLicenseAssessment -IsLicensed $true -Channel 'Retail' -Oa3Present $false -LicenseStatusText 'Licensed'
+        $retailOnly.DigitalLicenseDetected | Should Be $false
+        $retailOnly.EntitlementState | Should Match 'Unconfirmed'
+
+        $oemDm = Resolve-VivaDigitalLicenseAssessment -IsLicensed $true -Channel 'OEM:DM' -Oa3Present $false -LicenseStatusText 'Licensed'
+        $oemDm.DigitalLicenseDetected | Should Be $true
+
+        $oa3Licensed = Resolve-VivaDigitalLicenseAssessment -IsLicensed $true -Channel 'Retail' -Oa3Present $true -LicenseStatusText 'Licensed'
+        $oa3Licensed.DigitalLicenseDetected | Should Be $true
     }
 
     It 'checks Office installation and licensing status without failing when absent' {

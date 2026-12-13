@@ -3,13 +3,16 @@
 .SYNOPSIS
     VIVASVAN BYTE - VivaSystem Tools Official Verified Launcher.
 .DESCRIPTION
-    Downloads the official VivaSystem Tools release manifest over HTTPS,
-    retrieves the release package, verifies its SHA-256 checksum, and requests
-    explicit user confirmation before launching.
+    Downloads the VivaSystem Tools release manifest from the specified base URL
+    (or production default), retrieves the release archive, verifies its SHA-256
+    checksum, and requests explicit user confirmation before launching.
+    Allows HTTP only for loopback development addresses; enforces HTTPS in production.
 #>
 [CmdletBinding()]
 param(
-    [string]$ManifestUrl = 'https://vivasystemtools.pages.dev/releases/manifest.json',
+    [string]$BaseUrl,
+
+    [string]$ManifestUrl,
 
     [switch]$VerifyOnly,
 
@@ -20,31 +23,87 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-function Assert-HttpsUri {
+$defaultProductionBaseUrl = 'https://vivasystemtools.pages.dev'
+
+function Assert-AllowedReleaseUri {
     param([string]$UriString)
+
     $uri = $null
-    if (-not [System.Uri]::TryCreate($UriString, [System.UriKind]::Absolute, [ref]$uri) -or $uri.Scheme -ne 'https') {
-        throw "Security policy requires an HTTPS URL. Rejected: $UriString"
+    if (-not [System.Uri]::TryCreate($UriString, [System.UriKind]::Absolute, [ref]$uri)) {
+        throw "Invalid URL: $UriString"
     }
+
+    if ($uri.Scheme -eq [System.Uri]::UriSchemeHttps) {
+        return $uri
+    }
+
+    if ($uri.Scheme -eq [System.Uri]::UriSchemeHttp -and $uri.IsLoopback) {
+        return $uri
+    }
+
+    throw "Security policy requires HTTPS for production URLs (HTTP is allowed only for loopback development addresses). Rejected: $UriString"
 }
 
 Write-Host ''
 Write-Host '  VIVASVAN BYTE - VivaSystem Tools Verified Launcher' -ForegroundColor Cyan
 Write-Host '  ==================================================' -ForegroundColor DarkGray
 
-Assert-HttpsUri -UriString $ManifestUrl
-[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12
+$explicitBaseProvided = -not [string]::IsNullOrWhiteSpace($BaseUrl)
 
-Write-Host "  [i] Fetching release manifest: $ManifestUrl" -ForegroundColor Cyan
-$manifest = Invoke-RestMethod -Uri $ManifestUrl -Method Get -TimeoutSec 15 -ErrorAction Stop
-
-if ([string]::IsNullOrWhiteSpace($manifest.version) -or
-    [string]::IsNullOrWhiteSpace($manifest.downloadUrl) -or
-    [string]::IsNullOrWhiteSpace($manifest.sha256)) {
-    throw 'Invalid release manifest: missing version, downloadUrl, or sha256.'
+if (-not [string]::IsNullOrWhiteSpace($ManifestUrl)) {
+    $manifestUri = Assert-AllowedReleaseUri -UriString $ManifestUrl
+    if ($explicitBaseProvided) {
+        $resolvedBase = $BaseUrl.Trim().TrimEnd('/')
+        $null = Assert-AllowedReleaseUri -UriString $resolvedBase
+    } else {
+        $resolvedBase = $manifestUri.GetLeftPart([System.UriPartial]::Authority)
+    }
+} else {
+    $resolvedBase = if ($explicitBaseProvided) { $BaseUrl.Trim().TrimEnd('/') } else { $defaultProductionBaseUrl }
+    $null = Assert-AllowedReleaseUri -UriString $resolvedBase
+    $ManifestUrl = "$resolvedBase/releases/manifest.json"
+    $manifestUri = Assert-AllowedReleaseUri -UriString $ManifestUrl
 }
 
-Assert-HttpsUri -UriString ([string]$manifest.downloadUrl)
+[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12
+
+Write-Host "  [i] Base URL        : $resolvedBase" -ForegroundColor Gray
+Write-Host "  [i] Fetching manifest: $ManifestUrl" -ForegroundColor Cyan
+$manifestRaw = Invoke-RestMethod -Uri $ManifestUrl -Method Get -TimeoutSec 15 -ErrorAction Stop
+$manifest = if ($manifestRaw -is [string]) {
+    $manifestRaw.TrimStart([char]0xFEFF) | ConvertFrom-Json
+} else {
+    $manifestRaw
+}
+
+if ($null -eq $manifest -or
+    $null -eq $manifest.PSObject.Properties['version'] -or [string]::IsNullOrWhiteSpace($manifest.version) -or
+    $null -eq $manifest.PSObject.Properties['sha256'] -or [string]::IsNullOrWhiteSpace($manifest.sha256)) {
+    throw 'Invalid release manifest: missing version or sha256.'
+}
+
+$hasDownloadPath = ($null -ne $manifest.PSObject.Properties['downloadPath'] -and -not [string]::IsNullOrWhiteSpace($manifest.downloadPath))
+$hasDownloadUrl = ($null -ne $manifest.PSObject.Properties['downloadUrl'] -and -not [string]::IsNullOrWhiteSpace($manifest.downloadUrl))
+$hasFileName = ($null -ne $manifest.PSObject.Properties['fileName'] -and -not [string]::IsNullOrWhiteSpace($manifest.fileName))
+
+$relativePath = $null
+if ($hasDownloadPath) {
+    $relativePath = [string]$manifest.downloadPath
+} elseif ($hasDownloadUrl -and ([string]$manifest.downloadUrl).StartsWith('/')) {
+    $relativePath = [string]$manifest.downloadUrl
+} elseif ($hasFileName) {
+    $relativePath = "/releases/$([string]$manifest.fileName)"
+}
+
+if (($explicitBaseProvided -or $manifestUri.IsLoopback -or -not $hasDownloadUrl -or ([string]$manifest.downloadUrl).StartsWith('/')) -and -not [string]::IsNullOrWhiteSpace($relativePath)) {
+    $packageUrl = "$resolvedBase/$($relativePath.TrimStart('/'))"
+} elseif ($hasDownloadUrl) {
+    $packageUrl = [string]$manifest.downloadUrl
+} else {
+    throw 'Invalid release manifest: unable to resolve release package URL.'
+}
+
+$null = Assert-AllowedReleaseUri -UriString $packageUrl
 
 $expectedHash = ([string]$manifest.sha256).Trim().ToUpperInvariant()
 if ($expectedHash -notmatch '^[A-F0-9]{64}$') {
@@ -52,7 +111,7 @@ if ($expectedHash -notmatch '^[A-F0-9]{64}$') {
 }
 
 Write-Host "  [i] Release Version : v$($manifest.version)" -ForegroundColor White
-Write-Host "  [i] Package URL     : $($manifest.downloadUrl)" -ForegroundColor Gray
+Write-Host "  [i] Package URL     : $packageUrl" -ForegroundColor Gray
 Write-Host "  [i] Expected SHA256 : $expectedHash" -ForegroundColor Gray
 
 $stageRoot = Join-Path -Path $env:TEMP -ChildPath ("VivaSystemTools-Launch-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -61,7 +120,7 @@ $zipPath = Join-Path -Path $stageRoot -ChildPath 'VivaSystemTools.zip'
 
 try {
     Write-Host '  [i] Downloading official release archive...' -ForegroundColor Cyan
-    Invoke-WebRequest -Uri ([string]$manifest.downloadUrl) -OutFile $zipPath -UseBasicParsing -TimeoutSec 45 -ErrorAction Stop
+    Invoke-WebRequest -Uri $packageUrl -OutFile $zipPath -UseBasicParsing -TimeoutSec 45 -ErrorAction Stop
 
     $actualHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToUpperInvariant()
     if ($actualHash -ne $expectedHash) {
@@ -80,7 +139,7 @@ try {
     Write-Host ''
     Write-Host '  [!] Confirmation required before extracting and running VivaSystem Tools.' -ForegroundColor Yellow
     $answer = Read-Host '  Proceed to extract and launch VivaSystem Tools? [y/N]'
-    if ($answer.Trim() -notmatch '^(y|yes)$') {
+    if ($null -eq $answer -or $answer.Trim() -notmatch '^(y|yes)$') {
         Write-Host '  [-] Launch cancelled by user. Cleaning temporary files...' -ForegroundColor Yellow
         Remove-Item -LiteralPath $stageRoot -Recurse -Force -ErrorAction SilentlyContinue
         return
@@ -104,7 +163,6 @@ try {
 
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $entryPs1
 } finally {
-    # Leave staged files only if elevated process is actively launching from them
     if (-not $Elevate -and (Test-Path -LiteralPath $stageRoot)) {
         Remove-Item -LiteralPath $stageRoot -Recurse -Force -ErrorAction SilentlyContinue
     }

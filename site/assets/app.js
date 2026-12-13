@@ -14,19 +14,26 @@
   const zipUrl = originBase + "/releases/" + (cfg.zipFileName || "VivaSystemTools-v1.0.0.zip");
   const sumsUrl = originBase + (cfg.checksumsPath || "/releases/SHA256SUMS.txt");
 
-  const oneLineCmd = `irm "${launcherUrl}" | iex`;
-  const explicitVerifyCmd =
-    `$tmp = "$env:TEMP\\viva-get.ps1"; ` +
-    `Invoke-WebRequest "${launcherUrl}" -OutFile $tmp; ` +
-    `powershell -ExecutionPolicy Bypass -File $tmp -ManifestUrl "${manifestUrl}"`;
+  const downloadInspectCmd =
+    `$vivaGet = "$env:TEMP\\viva-get.ps1"; ` +
+    `Invoke-WebRequest "${launcherUrl}" -OutFile $vivaGet -UseBasicParsing; ` +
+    `Get-Content $vivaGet`;
+  const launchCmd =
+    `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\\viva-get.ps1" -BaseUrl "${originBase}"`;
+  const verifyOnlyCmd =
+    `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\\viva-get.ps1" -BaseUrl "${originBase}" -VerifyOnly`;
 
   // Hydrate dynamic URLs and commands across the page
-  document.querySelectorAll("[data-viva-cmd='oneliner']").forEach((el) => {
-    el.textContent = oneLineCmd;
+  document.querySelectorAll("[data-viva-cmd='downloadInspect']").forEach((el) => {
+    el.textContent = downloadInspectCmd;
   });
 
-  document.querySelectorAll("[data-viva-cmd='verify']").forEach((el) => {
-    el.textContent = explicitVerifyCmd;
+  document.querySelectorAll("[data-viva-cmd='launch']").forEach((el) => {
+    el.textContent = launchCmd;
+  });
+
+  document.querySelectorAll("[data-viva-cmd='verifyOnly']").forEach((el) => {
+    el.textContent = verifyOnlyCmd;
   });
 
   document.querySelectorAll("[data-viva-href='github']").forEach((el) => {

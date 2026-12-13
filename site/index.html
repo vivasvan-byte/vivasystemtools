@@ -51,12 +51,18 @@
 
         <div class="command-panel">
           <div class="command-header">
-            <span><strong>One-Command PowerShell Launcher</strong> (HTTPS + SHA-256 Verified + User Confirmation)</span>
+            <span><strong>Verified PowerShell Launcher</strong> (Download &rarr; Inspect &rarr; SHA-256 Verify &rarr; Confirm)</span>
             <span data-viva-text="baseUrl">https://vivasystemtools.pages.dev</span>
           </div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.35rem;">1. Download &amp; inspect <code>get.ps1</code> before executing:</div>
+          <div class="command-row" style="margin-bottom:0.65rem;">
+            <code id="heroDownloadInspect" data-viva-cmd="downloadInspect">$vivaGet = "$env:TEMP\viva-get.ps1"; Invoke-WebRequest "https://vivasystemtools.pages.dev/get.ps1" -OutFile $vivaGet -UseBasicParsing; Get-Content $vivaGet</code>
+            <button class="copy-btn" type="button" data-copy-target="heroDownloadInspect">Copy</button>
+          </div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.35rem;">2. Run verified launcher with explicit <code>-BaseUrl</code>:</div>
           <div class="command-row">
-            <code id="heroOneLiner" data-viva-cmd="oneliner">irm "https://vivasystemtools.pages.dev/get.ps1" | iex</code>
-            <button class="copy-btn" type="button" data-copy-target="heroOneLiner">Copy</button>
+            <code id="heroLaunchCmd" data-viva-cmd="launch">powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\viva-get.ps1" -BaseUrl "https://vivasystemtools.pages.dev"</code>
+            <button class="copy-btn" type="button" data-copy-target="heroLaunchCmd">Copy</button>
           </div>
           <div class="manifest-meta">
             <span>Release Date: <strong id="manifestDate">2026-12-13</strong></span>
@@ -134,29 +140,33 @@
     <section id="install">
       <div class="container">
         <h2 class="section-title">Installation &amp; Launch Methods</h2>
-        <p class="section-desc">Choose the one-command verified launcher, explicit download-and-verify flow, or portable offline ZIP archive.</p>
+        <p class="section-desc">Choose the verified download-inspect-execute workflow, checksum-only verification, or portable offline ZIP archive.</p>
 
         <div class="tabs">
-          <button class="tab-btn active" type="button" data-tab-group="install" data-tab-target="tab-oneliner">1. One-Command Launcher</button>
-          <button class="tab-btn" type="button" data-tab-group="install" data-tab-target="tab-verify">2. Download &amp; Inspect First</button>
+          <button class="tab-btn active" type="button" data-tab-group="install" data-tab-target="tab-verified">1. Download, Inspect &amp; Launch</button>
+          <button class="tab-btn" type="button" data-tab-group="install" data-tab-target="tab-verify">2. Verify Integrity Only</button>
           <button class="tab-btn" type="button" data-tab-group="install" data-tab-target="tab-portable">3. Portable ZIP / Batch</button>
         </div>
 
-        <div class="tab-panel active card" id="tab-oneliner" data-tab-group="install">
-          <h3>PowerShell One-Command Launcher</h3>
-          <p>Open Windows PowerShell 5.1+ and run the verified launcher. It fetches <code>manifest.json</code> over HTTPS, verifies the release archive's SHA-256 hash, and asks for your confirmation before extracting or running.</p>
+        <div class="tab-panel active card" id="tab-verified" data-tab-group="install">
+          <h3>Verified Download, Inspection &amp; Launch</h3>
+          <p>Download <code>get.ps1</code> to a temporary file, inspect its source code, then execute it with the explicit <code>-BaseUrl</code>. The launcher verifies the archive's SHA-256 hash against <code>manifest.json</code> and asks for your confirmation before launching.</p>
           <div class="command-row" style="margin-top:0.75rem;">
-            <code id="installOneLiner" data-viva-cmd="oneliner">irm "https://vivasystemtools.pages.dev/get.ps1" | iex</code>
-            <button class="copy-btn" type="button" data-copy-target="installOneLiner">Copy</button>
+            <code id="installDownloadInspect" data-viva-cmd="downloadInspect">$vivaGet = "$env:TEMP\viva-get.ps1"; Invoke-WebRequest "https://vivasystemtools.pages.dev/get.ps1" -OutFile $vivaGet -UseBasicParsing; Get-Content $vivaGet</code>
+            <button class="copy-btn" type="button" data-copy-target="installDownloadInspect">Copy</button>
+          </div>
+          <div class="command-row" style="margin-top:0.65rem;">
+            <code id="installLaunchCmd" data-viva-cmd="launch">powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\viva-get.ps1" -BaseUrl "https://vivasystemtools.pages.dev"</code>
+            <button class="copy-btn" type="button" data-copy-target="installLaunchCmd">Copy</button>
           </div>
         </div>
 
         <div class="tab-panel card" id="tab-verify" data-tab-group="install">
-          <h3>Inspect Script Before Running</h3>
-          <p>Prefer auditing the launcher script locally first? Save <code>get.ps1</code>, inspect its contents, then execute:</p>
+          <h3>Download &amp; Verify SHA-256 Without Launching</h3>
+          <p>After downloading <code>get.ps1</code> in Step 1, run with <code>-VerifyOnly</code> to download the release archive, verify its SHA-256 digest, and clean up without executing:</p>
           <div class="command-row" style="margin-top:0.75rem;">
-            <code id="installVerifyCmd" data-viva-cmd="verify">$tmp = "$env:TEMP\viva-get.ps1"; Invoke-WebRequest "https://vivasystemtools.pages.dev/get.ps1" -OutFile $tmp</code>
-            <button class="copy-btn" type="button" data-copy-target="installVerifyCmd">Copy</button>
+            <code id="installVerifyOnlyCmd" data-viva-cmd="verifyOnly">powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\viva-get.ps1" -BaseUrl "https://vivasystemtools.pages.dev" -VerifyOnly</code>
+            <button class="copy-btn" type="button" data-copy-target="installVerifyOnlyCmd">Copy</button>
           </div>
         </div>
 

@@ -456,6 +456,34 @@ function Test-VivaHttpsUrl {
     return ($uri.Scheme -eq [System.Uri]::UriSchemeHttps)
 }
 
+function Test-VivaAllowedReleaseUrl {
+    <#
+    .SYNOPSIS
+        Validates that a release/manifest URL uses HTTPS, or HTTP strictly for loopback development addresses.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
+        [string]$Url
+    )
+
+    $uri = $null
+    if (-not [System.Uri]::TryCreate($Url, [System.UriKind]::Absolute, [ref]$uri)) {
+        return $false
+    }
+
+    if ($uri.Scheme -eq [System.Uri]::UriSchemeHttps) {
+        return $true
+    }
+
+    if ($uri.Scheme -eq [System.Uri]::UriSchemeHttp -and $uri.IsLoopback) {
+        return $true
+    }
+
+    return $false
+}
+
 function Format-VivaByteSize {
     <#
     .SYNOPSIS
@@ -517,6 +545,7 @@ Export-ModuleMember -Function @(
     'Test-VivaProductKeyFormat',
     'Test-VivaKmsHostFormat',
     'Test-VivaHttpsUrl',
+    'Test-VivaAllowedReleaseUrl',
     'Format-VivaByteSize',
     'Export-VivaDiagnosticReport'
 )

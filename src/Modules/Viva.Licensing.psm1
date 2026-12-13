@@ -92,6 +92,55 @@ function Get-VivaWindowsLicenseStatus {
     }
 }
 
+function Resolve-VivaDigitalLicenseAssessment {
+    <#
+    .SYNOPSIS
+        Evaluates digital license entitlement from licensing channel, activation state, and OA3x firmware key presence.
+    #>
+    [CmdletBinding()]
+    param(
+        [bool]$IsLicensed,
+        [string]$Channel = 'Unknown',
+        [bool]$Oa3Present = $false,
+        [string]$LicenseStatusText = 'Unknown'
+    )
+
+    $digitalDetected = $false
+    $entitlementState = 'Not Detected'
+    $basis = 'No confirmed digital license or firmware OA3x entitlement detected.'
+
+    if ($IsLicensed -and $Channel -eq 'OEM:DM') {
+        $digitalDetected = $true
+        $entitlementState = 'Confirmed (OEM:DM Firmware Digital License)'
+        $basis = 'Licensed via OEM:DM channel (firmware-embedded digital entitlement).'
+    } elseif ($Oa3Present -and $IsLicensed) {
+        $digitalDetected = $true
+        $entitlementState = 'Confirmed (OA3x Firmware + Licensed)'
+        $basis = 'Firmware-embedded OA3x key present and Windows is licensed.'
+    } elseif ($IsLicensed -and $Channel -eq 'OEM:NONSLP') {
+        $entitlementState = 'OEM Non-SLP Product Key'
+        $basis = 'Licensed via OEM:NONSLP product key channel (not confirmed as a digital entitlement).'
+    } elseif ($IsLicensed -and $Channel -eq 'Retail') {
+        $entitlementState = 'Unconfirmed (Retail Channel)'
+        $basis = 'Licensed via Retail channel. Retail activation alone does not confirm digital entitlement (may be a Retail product key or a digital license); verify in Settings > System > Activation.'
+    } elseif ($Oa3Present) {
+        $entitlementState = 'Firmware Key Present (Not Licensed)'
+        $basis = 'Firmware-embedded OA3x key detected in UEFI/ACPI MSDM table, though current OS status is not Licensed.'
+    } elseif ($IsLicensed -and $Channel -match 'Volume') {
+        $entitlementState = 'Organizational Volume License'
+        $basis = "Licensed via organizational Volume channel ($Channel), not a consumer digital license."
+    }
+
+    return [PSCustomObject]@{
+        DigitalLicenseDetected   = $digitalDetected
+        EntitlementState         = $entitlementState
+        EmbeddedFirmwareKeyFound = $Oa3Present
+        Channel                  = $Channel
+        LicenseStatus            = $LicenseStatusText
+        Basis                    = $basis
+    }
+}
+
 function Get-VivaDigitalLicenseStatus {
     <#
     .SYNOPSIS
@@ -116,29 +165,9 @@ function Get-VivaDigitalLicenseStatus {
     $primary = $winLic.Primary
     $channel = if ($null -ne $primary) { $primary.ProductKeyChannel } else { 'Unknown' }
     $isLicensed = ($null -ne $primary -and $primary.IsLicensed)
+    $licenseText = if ($null -ne $primary) { $primary.LicenseStatusText } else { 'Unknown' }
 
-    $digitalDetected = $false
-    $basis = 'Not detected'
-
-    if ($isLicensed -and ($channel -match '^(Retail|OEM:DM|OEM:NONSLP)$')) {
-        $digitalDetected = $true
-        $basis = "Licensed via $channel channel (permanently activated or firmware-backed digital entitlement)."
-    } elseif ($oa3Present -and $isLicensed) {
-        $digitalDetected = $true
-        $basis = 'Firmware-embedded OA3x key present and Windows is licensed.'
-    } elseif ($oa3Present) {
-        $basis = 'Firmware-embedded OA3x key detected in UEFI/ACPI MSDM table, though current OS status is not Licensed.'
-    } elseif ($isLicensed -and $channel -match 'Volume') {
-        $basis = "Licensed via organizational Volume channel ($channel), not a consumer digital license."
-    }
-
-    return [PSCustomObject]@{
-        DigitalLicenseDetected   = $digitalDetected
-        EmbeddedFirmwareKeyFound = $oa3Present
-        Channel                  = $channel
-        LicenseStatus            = if ($null -ne $primary) { $primary.LicenseStatusText } else { 'Unknown' }
-        Basis                    = $basis
-    }
+    return (Resolve-VivaDigitalLicenseAssessment -IsLicensed $isLicensed -Channel $channel -Oa3Present $oa3Present -LicenseStatusText $licenseText)
 }
 
 function Get-VivaOfficeInfo {
@@ -736,6 +765,7 @@ function Invoke-VivaActivationTroubleshoot {
 Export-ModuleMember -Function @(
     'ConvertFrom-VivaLicenseStatusCode',
     'Get-VivaWindowsLicenseStatus',
+    'Resolve-VivaDigitalLicenseAssessment',
     'Get-VivaDigitalLicenseStatus',
     'Get-VivaOfficeInfo',
     'Get-VivaOfficeLicenseStatus',

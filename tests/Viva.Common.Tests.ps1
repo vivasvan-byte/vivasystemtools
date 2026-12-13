@@ -39,10 +39,16 @@ Describe 'Viva.Common Module' {
         (Test-VivaKmsHostFormat -KmsHost 'kms.corp' -Port 70000).IsValid | Should Be $false
     }
 
-    It 'enforces HTTPS URLs and rejects HTTP URLs' {
+    It 'enforces HTTPS URLs and allows HTTP only for loopback development addresses' {
         Test-VivaHttpsUrl -Url 'https://vivasystemtools.pages.dev/releases/manifest.json' | Should Be $true
         Test-VivaHttpsUrl -Url 'http://vivasystemtools.pages.dev/releases/manifest.json' | Should Be $false
         Test-VivaHttpsUrl -Url 'not-a-url' | Should Be $false
+
+        Test-VivaAllowedReleaseUrl -Url 'https://vivasystemtools.pages.dev/releases/manifest.json' | Should Be $true
+        Test-VivaAllowedReleaseUrl -Url 'http://127.0.0.1:8788/releases/manifest.json' | Should Be $true
+        Test-VivaAllowedReleaseUrl -Url 'http://localhost:8788/releases/manifest.json' | Should Be $true
+        Test-VivaAllowedReleaseUrl -Url 'http://vivasystemtools.pages.dev/releases/manifest.json' | Should Be $false
+        Test-VivaAllowedReleaseUrl -Url 'http://192.168.1.50:8788/releases/manifest.json' | Should Be $false
     }
 
     It 'formats byte sizes accurately' {

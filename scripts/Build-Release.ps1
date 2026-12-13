@@ -71,13 +71,15 @@ $manifest = [ordered]@{
     architecture = 'x64'
     fileName     = $zipName
     sizeBytes    = $zipSize
+    downloadPath = "/releases/$zipName"
     downloadUrl  = "$BaseUrl/releases/$zipName"
     sha256       = $zipHash
     releaseNotes = "VIVASVAN BYTE VivaSystem Tools v$version initial production release."
 }
 
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $manifestPath = Join-Path -Path $distDir -ChildPath 'manifest.json'
-$manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+[System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), $utf8NoBom)
 
 # Copy standalone launcher script and record checksums
 $getScriptSrc = Join-Path -Path $projectRoot -ChildPath 'scripts\get.ps1'
@@ -91,7 +93,7 @@ $sumsContent = @(
     "$getHash  get.ps1"
 ) -join "`r`n"
 $sumsPath = Join-Path -Path $distDir -ChildPath 'SHA256SUMS.txt'
-Set-Content -LiteralPath $sumsPath -Value $sumsContent -Encoding UTF8
+[System.IO.File]::WriteAllText($sumsPath, $sumsContent, $utf8NoBom)
 
 # Sync release artifacts into site/releases for Cloudflare Pages direct distribution
 Copy-Item -LiteralPath $zipPath -Destination (Join-Path $siteReleasesDir $zipName) -Force

@@ -33,6 +33,12 @@ Describe 'Website, Release Package, and Security Static Checks' {
         $html | Should Match 'id="security"'
         $html | Should Match 'id="changelog"'
         $html | Should Match 'github'
+        $html | Should Not Match 'irm\s+.*\s*\|\s*iex'
+        $html | Should Match '-BaseUrl'
+
+        $appJs = Get-Content -LiteralPath (Join-Path $siteDir 'assets\app.js') -Raw -Encoding UTF8
+        $appJs | Should Not Match 'irm\s+.*\|\s*iex'
+        $appJs | Should Match '-BaseUrl'
     }
 
     It 'has built valid release artifacts in dist and site/releases matching SHA-256' {
@@ -48,8 +54,23 @@ Describe 'Website, Release Package, and Security Static Checks' {
 
         $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $manifest.version | Should Be $cfg.version
+        $manifest.downloadPath | Should Be "/releases/$zipName"
         (Test-VivaFileSha256 -FilePath $distZip -ExpectedSha256 $manifest.sha256).IsMatch | Should Be $true
         (Test-VivaFileSha256 -FilePath $siteZip -ExpectedSha256 $manifest.sha256).IsMatch | Should Be $true
+    }
+
+    It 'rejects non-loopback HTTP URLs in get.ps1' {
+        $getPs1 = Join-Path $root 'scripts\get.ps1'
+        $threw = $false
+        $errText = ''
+        try {
+            & $getPs1 -BaseUrl 'http://vivasystemtools.pages.dev' -VerifyOnly | Out-Null
+        } catch {
+            $threw = $true
+            $errText = $_.Exception.Message
+        }
+        $threw | Should Be $true
+        $errText | Should Match 'Security policy'
     }
 
     It 'parses all PowerShell scripts and modules with zero syntax errors' {
